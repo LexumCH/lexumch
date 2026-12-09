@@ -18,7 +18,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { supabase, supabaseUrl } from '@/lib/supabase'
 import { sanitizzaErrore } from '@/lib/sanitizzaErrore'
 import { escapeHtml } from '@/lib/escapeHtml'
-import { numeroArticolo } from '@/lib/numeroArticolo'
+import { numeroArticolo, ordinaArticoli } from '@/lib/numeroArticolo'
+import { leggiIndice, leggiPagina } from '@/lib/indiceArticoli'
 import { useAuth } from '@/context/AuthContext'
 import { PageHeader } from '@/components/shared'
 import BottoniSalvataggio from '@/components/BottoniSalvataggio'
@@ -1323,29 +1324,50 @@ function TabFederale() {
     }, [vista, tipoSel, cercaAtti, paginaAtti])
 
     // ── L3: articoli (filtro lingua effettiva + deduplica anti-fantasma) ──
+    // Ordine giusto su tutte le pagine (Art. 73, 73a, 73b…; Art. I, II, III… nei trattati): prima
+    // l'indice dell'atto (id e numeri), messo in ordine e tenuto finché non cambiano atto, lingua
+    // o ricerca; poi solo gli articoli della pagina. Vedi src/lib/indiceArticoli.js.
+    const indiceArtRef = useRef({ chiave: null, righe: null })
     useEffect(() => {
         if (vista !== 'atto' || !attoSel || !linguaArt) return
+        let annullato = false
+        const cerca = cercaArt.trim()
         async function carica() {
             setLoadingArt(true)
-            let q = supabase
-                .from('norme_ch_articoli')
-                .select('id, norma_id, articolo_label, articolo_num, rubrica_articolo, rubrica_completa, parte_titolo, titolo_titolo, capo_titolo, testo, lingua', { count: 'exact' })
-                .eq('norma_id', attoSel.id)
-                .eq('lingua', linguaArt)
-                .eq('abrogato', false)
-                .not('testo', 'is', null)
-                .neq('testo', '')
-            if (cercaArt.trim()) {
-                q = q.or(`articolo_label.ilike.%${cercaArt}%,rubrica_articolo.ilike.%${cercaArt}%,testo.ilike.%${cercaArt}%`)
+            const chiave = [attoSel.id, linguaArt, cerca].join('|')
+            let indice = indiceArtRef.current.chiave === chiave ? indiceArtRef.current.righe : null
+            if (!indice) {
+                const righe = await leggiIndice(() => {
+                    let q = supabase
+                        .from('norme_ch_articoli')
+                        .select('id, articolo_label, articolo_num')
+                        .eq('norma_id', attoSel.id)
+                        .eq('lingua', linguaArt)
+                        .eq('abrogato', false)
+                        .not('testo', 'is', null)
+                        .neq('testo', '')
+                    if (cerca) {
+                        q = q.or(`articolo_label.ilike.%${cercaArt}%,rubrica_articolo.ilike.%${cercaArt}%,testo.ilike.%${cercaArt}%`)
+                    }
+                    return q
+                })
+                indice = ordinaArticoli(righe ?? [], { intero: 'articolo_num', numero: 'articolo_label' })
+                if (righe) indiceArtRef.current = { chiave, righe: indice }
+                if (annullato) return
             }
-            q = q.order('articolo_num', { ascending: true, nullsFirst: false })
-                .range(paginaArt * PER_PAGINA_ART_FED, (paginaArt + 1) * PER_PAGINA_ART_FED - 1)
-            const { data, count } = await q
-            setArticoli(data ?? [])
-            setTotaleArt(count ?? 0)
+            const ids = indice
+                .slice(paginaArt * PER_PAGINA_ART_FED, (paginaArt + 1) * PER_PAGINA_ART_FED)
+                .map(r => r.id)
+            const pagina = await leggiPagina(() => supabase
+                .from('norme_ch_articoli')
+                .select('id, norma_id, articolo_label, articolo_num, rubrica_articolo, rubrica_completa, parte_titolo, titolo_titolo, capo_titolo, testo, lingua'), ids)
+            if (annullato) return
+            setArticoli(pagina ?? [])
+            setTotaleArt(indice.length)
             setLoadingArt(false)
         }
         carica()
+        return () => { annullato = true }
     }, [vista, attoSel, linguaArt, cercaArt, paginaArt])
 
     // ── navigazione ──
@@ -1835,30 +1857,50 @@ function TabCantonale() {
     }, [vista, cantoneSel, cercaLeggi, paginaLeggi])
 
     // ── L3: articoli ──
+    // Ordine giusto su tutte le pagine (5, 5a, 5b…, 9bis, 9ter…): prima l'indice della legge
+    // (id e numeri), messo in ordine e tenuto finché non cambiano legge, lingua o ricerca;
+    // poi solo i 50 articoli della pagina. Vedi src/lib/indiceArticoli.js.
+    const indiceArtRef = useRef({ chiave: null, righe: null })
     useEffect(() => {
         if (vista !== 'legge' || !leggeSel) return
+        let annullato = false
+        // Filtro lingua solo se il cantone è bilingue
+        const bilingue = cantoneSel?.lingue?.length > 1
+        const cerca = cercaArt.trim()
         async function carica() {
             setLoadingArt(true)
-            let q = supabase
+            const chiave = [leggeSel.id, bilingue ? lingua : '', cerca].join('|')
+            let indice = indiceArtRef.current.chiave === chiave ? indiceArtRef.current.righe : null
+            if (!indice) {
+                const righe = await leggiIndice(() => {
+                    let q = supabase
+                        .from('norme_cantonali_ch_articoli')
+                        .select('id, article_num, article_num_int')
+                        .eq('norma_id', leggeSel.id)
+                        .eq('is_abrogato', false)
+                    if (bilingue) q = q.eq('lingua', lingua)
+                    if (cerca) {
+                        q = q.or(`article_num.ilike.%${cercaArt}%,rubrica.ilike.%${cercaArt}%,testo.ilike.%${cercaArt}%`)
+                    }
+                    return q
+                })
+                indice = ordinaArticoli(righe ?? [])
+                if (righe) indiceArtRef.current = { chiave, righe: indice }
+                if (annullato) return
+            }
+            const ids = indice
+                .slice(paginaArt * PER_PAGINA_ART_CANT, (paginaArt + 1) * PER_PAGINA_ART_CANT)
+                .map(r => r.id)
+            const pagina = await leggiPagina(() => supabase
                 .from('norme_cantonali_ch_articoli')
-                .select('id, norma_id, article_num, article_num_int, article_suffix, rubrica, testo, gerarchia, lingua, is_abrogato', { count: 'exact' })
-                .eq('norma_id', leggeSel.id)
-                .eq('is_abrogato', false)
-            // Filtro lingua solo se il cantone è bilingue
-            if (cantoneSel?.lingue?.length > 1) {
-                q = q.eq('lingua', lingua)
-            }
-            if (cercaArt.trim()) {
-                q = q.or(`article_num.ilike.%${cercaArt}%,rubrica.ilike.%${cercaArt}%,testo.ilike.%${cercaArt}%`)
-            }
-            q = q.order('article_num_int', { ascending: true, nullsFirst: false })
-                .range(paginaArt * PER_PAGINA_ART_CANT, (paginaArt + 1) * PER_PAGINA_ART_CANT - 1)
-            const { data, count } = await q
-            setArticoli(data ?? [])
-            setTotaleArt(count ?? 0)
+                .select('id, norma_id, article_num, article_num_int, article_suffix, rubrica, testo, gerarchia, lingua, is_abrogato'), ids)
+            if (annullato) return
+            setArticoli(pagina ?? [])
+            setTotaleArt(indice.length)
             setLoadingArt(false)
         }
         carica()
+        return () => { annullato = true }
     }, [vista, leggeSel, lingua, cantoneSel, cercaArt, paginaArt])
 
     // ── navigazione ──
