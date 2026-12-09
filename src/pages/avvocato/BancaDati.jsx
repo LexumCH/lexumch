@@ -18,6 +18,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { supabase, supabaseUrl } from '@/lib/supabase'
 import { sanitizzaErrore } from '@/lib/sanitizzaErrore'
 import { escapeHtml } from '@/lib/escapeHtml'
+import { numeroArticolo } from '@/lib/numeroArticolo'
 import { useAuth } from '@/context/AuthContext'
 import { PageHeader } from '@/components/shared'
 import BottoniSalvataggio from '@/components/BottoniSalvataggio'
@@ -1893,7 +1894,7 @@ function TabCantonale() {
     }
     function articoloEtichetta(a) {
         const base = a.article_num ?? (a.article_num_int != null ? String(a.article_num_int) : '—')
-        return a.article_suffix ? `Art. ${base}${a.article_suffix}` : `Art. ${base}`
+        return `Art. ${numeroArticolo({ article_num: base, article_suffix: a.article_suffix })}`
     }
 
     const pagineArt = Math.ceil(totaleArt / PER_PAGINA_ART_CANT)
@@ -2150,7 +2151,7 @@ function TabCantonale() {
                                                         <BottoniSalvataggio
                                                             tipo="norma_cantonale"
                                                             id={n.id}
-                                                            titolo={[`Art. ${n.article_num ?? ''}${n.article_suffix ?? ''}`.trim(), n.rubrica].filter(Boolean).join(' — ')}
+                                                            titolo={[`Art. ${numeroArticolo(n)}`.trim(), n.rubrica].filter(Boolean).join(' — ')}
                                                             testo={n.testo}
                                                         />
                                                         <button

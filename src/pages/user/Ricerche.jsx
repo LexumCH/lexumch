@@ -5,6 +5,7 @@ import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { supabase, supabaseUrl, getAccessToken } from '@/lib/supabase'
 import { sanitizzaErrore } from '@/lib/sanitizzaErrore'
 import { escapeHtml } from '@/lib/escapeHtml'
+import { numeroArticolo } from '@/lib/numeroArticolo'
 import { useAuth } from '@/context/AuthContext'
 import ReactMarkdown from 'react-markdown'
 import AggiungiAEtichetta from '@/components/AggiungiAEtichetta'
@@ -327,7 +328,7 @@ export default function Ricerche() {
                     ? (risolviJsonb(atto.title_by_lang, linguaPref) || atto.title || atto.abbreviation || '')
                     : ''
                 const artLabel = a.article_num
-                    ? `Art. ${a.article_num}${a.article_suffix ?? ''}`
+                    ? `Art. ${numeroArticolo(a)}`
                     : null
                 elementiUnificati.push({
                     kind: 'norma_cantonale',

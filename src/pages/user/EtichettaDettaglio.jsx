@@ -4,6 +4,7 @@ import { useTranslation, Trans } from 'react-i18next'
 import { labelFonteGiur, labelFontePrassi } from '@/lib/istituzioni'
 import { supabase, supabaseUrl, getAccessToken } from '@/lib/supabase'
 import { sanitizzaErrore } from '@/lib/sanitizzaErrore'
+import { numeroArticolo } from '@/lib/numeroArticolo'
 import { useAuth } from '@/context/AuthContext'
 import AggiungiAEtichetta from '@/components/AggiungiAEtichetta'
 import BadgeDocumentoOrigine from '@/components/BadgeDocumentoOrigine'
@@ -186,7 +187,7 @@ export default function EtichettaDettaglio() {
                         canton = atto.canton ?? null
                     }
                 }
-                const artLabel = art.article_num ? `Art. ${art.article_num}${art.article_suffix ?? ''}` : null
+                const artLabel = art.article_num ? `Art. ${numeroArticolo(art)}` : null
                 return { ...rel, dati: { ...art, atto_titolo: attoTit, canton, articolo_label: artLabel }, kindFiltro: 'norma_cantonale' }
             }
 

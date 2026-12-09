@@ -17,6 +17,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { numeroArticolo } from '@/lib/numeroArticolo'
 import { useAuth } from '@/context/AuthContext'
 import { BackButton } from '@/components/shared'
 import AggiungiAEtichetta from '@/components/AggiungiAEtichetta'
@@ -172,7 +173,7 @@ export function NormaDettaglio() {
             if (atto.data_documento) dataInfo = { label: t('documento_del'), value: atto.data_documento }
         }
     } else if (tipoFonte === 'norma_cantonale') {
-        etichettaArticolo = `${t('norma.art_prefix')} ${norma.article_num ?? ''}${norma.article_suffix ?? ''}`.trim()
+        etichettaArticolo = `${t('norma.art_prefix')} ${numeroArticolo(norma)}`.trim()
         rubrica = norma.rubrica
         collocazione = gerarchiaLabel(norma.gerarchia)
         nonVigente = norma.is_abrogato === true || atto?.is_active === false
