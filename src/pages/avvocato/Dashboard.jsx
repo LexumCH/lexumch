@@ -241,18 +241,19 @@ function BoxContatore({ icon: Icon, label, value, sublabel, accent = 'nebbia', l
     salvia: 'text-salvia bg-salvia/10 border-salvia/20',
   }
   const content = (
-    <div className="bg-slate border border-white/5 p-4 hover:border-oro/20 transition-colors group h-full">
-      <div className="flex items-center justify-between mb-3">
-        <div className={`w-8 h-8 flex items-center justify-center border ${iconClasses[accent]}`}>
-          <Icon size={13} />
-        </div>
-        {link && (
-          <ArrowRight size={12} className="text-nebbia/20 group-hover:text-oro transition-colors" />
-        )}
+    // 11-12-2026: numero e scritte accanto all'icona, fra l'icona e la freccia (prima sotto: il riquadro era più alto)
+    <div className="bg-slate border border-white/5 p-4 hover:border-oro/20 transition-colors group h-full flex items-center gap-4">
+      <div className={`w-8 h-8 shrink-0 flex items-center justify-center border ${iconClasses[accent]}`}>
+        <Icon size={13} />
       </div>
-      <p className={`font-display text-2xl font-light leading-none mb-1 ${accentClasses[accent]}`}>{value}</p>
-      <p className="font-body text-[11px] text-nebbia/40 uppercase tracking-widest">{label}</p>
-      {sublabel && <p className="font-body text-[10px] text-nebbia/30 mt-1">{sublabel}</p>}
+      <div className="flex-1 min-w-0">
+        <p className={`font-display text-2xl font-light leading-none mb-1 ${accentClasses[accent]}`}>{value}</p>
+        <p className="font-body text-[11px] text-nebbia/40 uppercase tracking-widest truncate">{label}</p>
+        {sublabel && <p className="font-body text-[10px] text-nebbia/30 mt-1 truncate">{sublabel}</p>}
+      </div>
+      {link && (
+        <ArrowRight size={12} className="shrink-0 text-nebbia/20 group-hover:text-oro transition-colors" />
+      )}
     </div>
   )
   return link ? <Link to={link} className="block h-full">{content}</Link> : content

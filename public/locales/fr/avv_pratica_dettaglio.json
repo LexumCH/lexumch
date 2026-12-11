@@ -45,6 +45,14 @@
     "chiudi_pratica": "Clôturer le dossier",
     "riapri_pratica": "Rouvrir le dossier"
   },
+  "tabs": {
+    "panoramica": "Aperçu",
+    "scadenze": "Délais et audiences",
+    "documenti": "Documents",
+    "ricerche": "Recherches",
+    "lex": "Lex",
+    "note_interne": "Notes internes"
+  },
   "dettagli": {
     "titolo": "Détails",
     "cliente": "Client",

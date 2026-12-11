@@ -1,11 +1,12 @@
 // src/pages/avvocato/PraticaDettaglio.jsx
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Badge } from '@/components/shared'
+import { Badge, BackButton } from '@/components/shared'
 import {
     Plus, Search, FileText, Calendar, Sparkles, X, Save, AlertCircle,
-    Download, Gavel, ChevronRight, Clock, MapPin, ArrowLeft, StickyNote, Trash2, Check
+    Download, Gavel, ChevronRight, Clock, MapPin, ArrowLeft, StickyNote, Trash2, Check,
+    Briefcase, Lock
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { apriFile } from '@/lib/fileSpazio'
@@ -49,85 +50,46 @@ function BackToPratiche() {
 }
 
 // ─────────────────────────────────────────────────────────────
-// NOTE MODAL
+// NOTE INTERNE — scheda (11-12-2026: prima era una finestra sopra la pagina)
 // ─────────────────────────────────────────────────────────────
-function NoteInterneModal({ note, setNote, onSalva, salvando, salvate, ultimaModifica, onClose }) {
+function NoteInterne({ note, setNote, onSalva, salvando, salvate, ultimaModifica }) {
     const { t } = useTranslation('avv_pratica_dettaglio')
-    useEffect(() => {
-        const onKey = e => { if (e.key === 'Escape') onClose() }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
-    }, [onClose])
-
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-petrolio/80 backdrop-blur-sm"
-            onClick={onClose}
-        >
-            <div
-                className="bg-slate border border-white/10 w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl"
-                onClick={e => e.stopPropagation()}
-            >
-                <div className="flex items-center justify-between px-5 py-4 border-b border-white/5 shrink-0">
-                    <div className="flex items-center gap-2">
-                        <StickyNote size={14} className="text-oro" />
-                        <p className="font-body text-sm font-medium text-nebbia">{t('note_modal.titolo')}</p>
-                        <span className="font-body text-xs text-nebbia/30">{t('note_modal.sottotitolo')}</span>
-                    </div>
-                    <button
-                        onClick={onClose}
-                        className="text-nebbia/40 hover:text-nebbia transition-colors"
-                    >
-                        <X size={16} />
-                    </button>
+        <div className="bg-slate border border-white/5 p-5 space-y-3">
+            <div className="flex items-center gap-2">
+                <p className="section-label">{t('note_modal.titolo')}</p>
+                <span className="font-body text-xs text-nebbia/30">{t('note_modal.sottotitolo')}</span>
+            </div>
+            <textarea
+                rows={12}
+                placeholder={t('note_modal.placeholder')}
+                value={note}
+                onChange={e => setNote(e.target.value)}
+                className="w-full bg-petrolio border border-white/10 text-nebbia font-body text-sm px-4 py-3 outline-none focus:border-oro/50 resize-y placeholder:text-nebbia/25"
+            />
+            <p className="font-body text-xs text-nebbia/30">{t('note_modal.disclaimer')}</p>
+            {salvate && (
+                <div className="p-2.5 bg-salvia/10 border border-salvia/30 flex items-center gap-2 animate-fade-in">
+                    <Check size={13} className="text-salvia shrink-0" />
+                    <p className="font-body text-xs text-salvia">{t('note_modal.salvate')}</p>
                 </div>
-
-                <div className="flex-1 overflow-y-auto p-5">
-                    <textarea
-                        rows={12}
-                        autoFocus
-                        placeholder={t('note_modal.placeholder')}
-                        value={note}
-                        onChange={e => setNote(e.target.value)}
-                        className="w-full bg-petrolio border border-white/10 text-nebbia font-body text-sm px-4 py-3 outline-none focus:border-oro/50 resize-none placeholder:text-nebbia/25"
-                    />
-                    <p className="font-body text-xs text-nebbia/30 mt-2">
-                        {t('note_modal.disclaimer')}
-                    </p>
-
-                    {salvate && (
-                        <div className="mt-3 p-2.5 bg-salvia/10 border border-salvia/30 flex items-center gap-2 animate-fade-in">
-                            <Check size={13} className="text-salvia shrink-0" />
-                            <p className="font-body text-xs text-salvia">{t('note_modal.salvate')}</p>
-                        </div>
-                    )}
-                </div>
-
-                <div className="flex items-center justify-between gap-3 px-5 py-4 border-t border-white/5 shrink-0">
-                    <p className="font-body text-xs text-nebbia/30">
-                        {ultimaModifica
-                            ? t('note_modal.ultima_modifica', { autore: ultimaModifica.autore, data: ultimaModifica.data })
-                            : t('note_modal.mai_modificate')}
-                    </p>
-                    <div className="flex gap-2">
-                        <button
-                            onClick={onClose}
-                            className="px-4 py-2 border border-white/10 text-nebbia/50 font-body text-xs hover:text-nebbia transition-colors"
-                        >
-                            {t('common.chiudi')}
-                        </button>
-                        <button
-                            onClick={onSalva}
-                            disabled={salvando}
-                            className="btn-primary text-xs px-4 py-2 flex items-center gap-1.5 disabled:opacity-40"
-                        >
-                            {salvando
-                                ? <span className="animate-spin w-3 h-3 border-2 border-petrolio border-t-transparent rounded-full" />
-                                : <><Save size={11} /> {t('note_modal.salva_note')}</>
-                            }
-                        </button>
-                    </div>
-                </div>
+            )}
+            <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
+                <p className="font-body text-xs text-nebbia/30">
+                    {ultimaModifica
+                        ? t('note_modal.ultima_modifica', { autore: ultimaModifica.autore, data: ultimaModifica.data })
+                        : t('note_modal.mai_modificate')}
+                </p>
+                <button
+                    onClick={onSalva}
+                    disabled={salvando}
+                    className="btn-primary text-xs px-4 py-2 flex items-center gap-1.5 disabled:opacity-40"
+                >
+                    {salvando
+                        ? <span className="animate-spin w-3 h-3 border-2 border-petrolio border-t-transparent rounded-full" />
+                        : <><Save size={11} /> {t('note_modal.salva_note')}</>
+                    }
+                </button>
             </div>
         </div>
     )
@@ -244,7 +206,9 @@ export default function PraticaDettaglio() {
     const [loading, setLoading] = useState(true)
     const [note, setNote] = useState('')
     const [salvandoNote, setSalvando] = useState(false)
-    const [mostraNoteModal, setMostraNoteModal] = useState(false)
+    // 11-12-2026: la pagina è divisa in schede, come quella del cliente (?tab=documenti apre quella scheda)
+    const [searchParams] = useSearchParams()
+    const [tab, setTab] = useState(searchParams.get('tab') || 'panoramica')
     const [noteSalvate, setNoteSalvate] = useState(false)
 
     const [mostraEsito, setMostraEsito] = useState(false)
@@ -466,96 +430,100 @@ export default function PraticaDettaglio() {
         }
         : null
 
+    const TABS = [
+        { id: 'panoramica', label: t('tabs.panoramica'), icon: Briefcase },
+        { id: 'scadenze', label: t('tabs.scadenze'), icon: Calendar },
+        { id: 'documenti', label: t('tabs.documenti'), icon: FileText, conta: documenti.length },
+        { id: 'ricerche', label: t('tabs.ricerche'), icon: Search, conta: ricerche.length },
+        { id: 'lex', label: t('tabs.lex'), icon: Sparkles },
+        { id: 'note_interne', label: t('tabs.note_interne'), icon: Lock, segno: haNote },
+    ]
+
     return (
         <div className="space-y-5 px-6 pb-20">
-            {/* ═══════════════ Header ═══════════════ */}
-            <div className="flex items-start justify-between gap-4">
+            <BackButton to="/pratiche" label={t('back.tutte_le_pratiche')} />
+
+            {/* ═══════════════ Intestazione, come quella del cliente ═══════════════ */}
+            <div className="flex items-start justify-between flex-wrap gap-3">
                 <div>
-                    <p className="section-label mb-2">{t('header.label')}</p>
+                    <p className="section-label mb-2 flex items-center gap-2"><Briefcase size={11} /> {t('header.label')}</p>
                     <h1 className="font-display text-4xl font-light text-nebbia">{pratica.titolo}</h1>
                     <p className="font-body text-sm text-nebbia/40 mt-1">
                         {nomeClienteDisplay(pratica.cliente)} · {pratica.tipo ?? t('common.trattino')}
                     </p>
                 </div>
-                <div className="flex flex-col items-end gap-3 shrink-0">
-                    <BackToPratiche />
-                    <div className="flex items-center gap-2 flex-wrap justify-end">
-                        <button
-                            onClick={() => setMostraNoteModal(true)}
-                            className="relative flex items-center gap-1.5 font-body text-xs text-nebbia/60 border border-white/15 hover:border-oro/40 hover:text-oro hover:bg-oro/5 px-3 py-1.5 transition-colors"
-                        >
-                            <StickyNote size={11} />
-                            {t('header.note_interne')}
-                            {haNote && (
-                                <span className="w-1.5 h-1.5 rounded-full bg-oro ml-0.5" />
-                            )}
-                        </button>
-
-                        <Badge label={t(`stati.${sc.key}`)} variant={sc.variant} />
-                        {pratica.stato === 'aperta' ? (
-                            mostraEsito ? (
-                                <div className="flex items-center gap-2 bg-slate border border-white/10 p-2">
-                                    <select
-                                        value={esito}
-                                        onChange={e => setEsito(e.target.value)}
-                                        className="bg-petrolio border border-white/10 text-nebbia font-body text-xs px-3 py-1.5 outline-none focus:border-oro/50"
-                                    >
-                                        <option value="">{t('header.seleziona_esito')}</option>
-                                        <option value="vinta">{t('esiti.vinta')}</option>
-                                        <option value="persa">{t('esiti.persa')}</option>
-                                        <option value="transatta">{t('esiti.transatta')}</option>
-                                        <option value="archiviata">{t('esiti.archiviata')}</option>
-                                    </select>
-                                    <button
-                                        onClick={async () => {
-                                            if (!esito) return
-                                            await supabase.from('pratiche').update({ stato: 'chiusa', esito }).eq('id', id)
-                                            setPratica(prev => ({ ...prev, stato: 'chiusa', esito }))
-                                            setMostraEsito(false)
-                                        }}
-                                        className="font-body text-xs text-red-400 border border-red-500/30 px-3 py-1.5 hover:bg-red-500/10 transition-colors"
-                                    >
-                                        {t('header.conferma_chiusura')}
-                                    </button>
-                                    <button
-                                        onClick={() => { setMostraEsito(false); setEsito('') }}
-                                        className="font-body text-xs text-nebbia/30 hover:text-nebbia transition-colors px-2"
-                                    >
-                                        {t('common.annulla')}
-                                    </button>
-                                </div>
-                            ) : (
-                                <button
-                                    onClick={() => setMostraEsito(true)}
-                                    className="font-body text-xs text-nebbia/50 hover:text-red-400 border border-white/15 hover:border-red-500/30 hover:bg-red-500/5 px-3 py-1.5 transition-colors"
+                <div className="flex items-center gap-2 flex-wrap justify-end">
+                    <Badge label={t(`stati.${sc.key}`)} variant={sc.variant} />
+                    {pratica.stato === 'aperta' ? (
+                        mostraEsito ? (
+                            <div className="flex items-center gap-2 bg-slate border border-white/10 p-2">
+                                <select
+                                    value={esito}
+                                    onChange={e => setEsito(e.target.value)}
+                                    className="bg-petrolio border border-white/10 text-nebbia font-body text-xs px-3 py-1.5 outline-none focus:border-oro/50"
                                 >
-                                    {t('header.chiudi_pratica')}
+                                    <option value="">{t('header.seleziona_esito')}</option>
+                                    <option value="vinta">{t('esiti.vinta')}</option>
+                                    <option value="persa">{t('esiti.persa')}</option>
+                                    <option value="transatta">{t('esiti.transatta')}</option>
+                                    <option value="archiviata">{t('esiti.archiviata')}</option>
+                                </select>
+                                <button
+                                    onClick={async () => {
+                                        if (!esito) return
+                                        await supabase.from('pratiche').update({ stato: 'chiusa', esito }).eq('id', id)
+                                        setPratica(prev => ({ ...prev, stato: 'chiusa', esito }))
+                                        setMostraEsito(false)
+                                    }}
+                                    className="font-body text-xs text-red-400 border border-red-500/30 px-3 py-1.5 hover:bg-red-500/10 transition-colors"
+                                >
+                                    {t('header.conferma_chiusura')}
                                 </button>
-                            )
+                                <button
+                                    onClick={() => { setMostraEsito(false); setEsito('') }}
+                                    className="font-body text-xs text-nebbia/30 hover:text-nebbia transition-colors px-2"
+                                >
+                                    {t('common.annulla')}
+                                </button>
+                            </div>
                         ) : (
                             <button
-                                onClick={async () => {
-                                    await supabase.from('pratiche').update({ stato: 'aperta', esito: null }).eq('id', id)
-                                    setPratica(prev => ({ ...prev, stato: 'aperta', esito: null }))
-                                }}
-                                className="font-body text-xs text-salvia/70 border border-salvia/30 bg-salvia/5 hover:bg-salvia/15 px-3 py-1.5 transition-colors"
+                                onClick={() => setMostraEsito(true)}
+                                className="font-body text-xs text-nebbia/50 hover:text-red-400 border border-white/15 hover:border-red-500/30 hover:bg-red-500/5 px-3 py-1.5 transition-colors"
                             >
-                                {t('header.riapri_pratica')}
+                                {t('header.chiudi_pratica')}
                             </button>
-                        )}
-                    </div>
+                        )
+                    ) : (
+                        <button
+                            onClick={async () => {
+                                await supabase.from('pratiche').update({ stato: 'aperta', esito: null }).eq('id', id)
+                                setPratica(prev => ({ ...prev, stato: 'aperta', esito: null }))
+                            }}
+                            className="font-body text-xs text-salvia/70 border border-salvia/30 bg-salvia/5 hover:bg-salvia/15 px-3 py-1.5 transition-colors"
+                        >
+                            {t('header.riapri_pratica')}
+                        </button>
+                    )}
                 </div>
             </div>
 
-            {/* ═══════════════ SEZIONE 1 — Grid 5 colonne ═══════════════ */}
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 lg:items-stretch">
+            {/* ═══════════════ Schede ═══════════════ */}
+            <div className="flex gap-0 border-b border-white/8 overflow-x-auto">
+                {TABS.map(({ id: tid, label, icon: Icon, conta, segno }) => (
+                    <button key={tid} onClick={() => setTab(tid)}
+                        className={`flex items-center gap-2 px-4 py-3 font-body text-sm whitespace-nowrap border-b-2 transition-colors ${tab === tid ? 'border-oro text-oro' : 'border-transparent text-nebbia/40 hover:text-nebbia'
+                            } ${tid === 'note_interne' && tab !== tid ? 'text-amber-400/70 hover:text-amber-400' : ''}`}>
+                        <Icon size={14} strokeWidth={1.5} />{label}
+                        {conta > 0 && <span className="font-body text-[10px] text-nebbia/30">{conta}</span>}
+                        {segno && <span className="w-1.5 h-1.5 rounded-full bg-oro" />}
+                    </button>
+                ))}
+            </div>
 
-                {/* SINISTRA (3/5) */}
-                <div className="lg:col-span-3 space-y-5">
-
-                    {/* Riga 1: Dettagli + Controparti affiancati */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
+            {tab === 'panoramica' && (
+                <div className="space-y-5">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
                         {/* Dettagli */}
                         <div className="bg-slate border border-white/5 p-5 space-y-3">
                             <p className="section-label">{t('dettagli.titolo')}</p>
@@ -611,57 +579,111 @@ export default function PraticaDettaglio() {
                         <ContropartiBox praticaId={id} />
                     </div>
 
-                    {/* Riga 2: Udienze + Termini (full-width) */}
-                    <BoxUdienzeETermini
-                        praticaId={id}
-                        clienteId={pratica.cliente_id}
-                        praticaTitolo={pratica.titolo}
-                        onUdienzaSaved={async () => {
-                            const { data: p } = await supabase
-                                .from('pratiche')
-                                .select('prossima_udienza')
-                                .eq('id', id)
-                                .single()
-                            if (p) setPratica(prev => ({ ...prev, prossima_udienza: p.prossima_udienza }))
-                        }}
-                    />
-                    {/* Riga 3: Documenti (full-width) */}
-                    <div className="bg-slate border border-white/5 p-5">
-                        <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                            <p className="section-label">{t('documenti.titolo', { count: documenti.length })}</p>
-                            <Link
-                                to="/archivio"
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-oro/10 border border-oro/30 text-oro font-body text-xs hover:bg-oro/20 transition-colors"
+                    {/* ═══════════════ Note esito (solo se chiusa) ═══════════════ */}
+                    {pratica.stato === 'chiusa' && pratica.esito && (
+                        <div className="bg-slate border border-white/5 p-5">
+                            <p className="section-label mb-3">{t('note_esito.titolo')}</p>
+                            <p className="font-body text-xs text-nebbia/30 leading-relaxed mb-3">
+                                {t('note_esito.descrizione')}
+                            </p>
+                            <textarea
+                                rows={4}
+                                placeholder={t('note_esito.placeholder')}
+                                value={noteEsito}
+                                onChange={e => setNoteEsito(e.target.value)}
+                                className="w-full bg-petrolio border border-white/10 text-nebbia font-body text-sm px-4 py-3 outline-none focus:border-oro/50 resize-none placeholder:text-nebbia/25"
+                            />
+                            <button
+                                onClick={async () => {
+                                    setSalvandoNoteEsito(true)
+                                    await supabase.from('pratiche').update({ note_esito: noteEsito }).eq('id', id)
+                                    setPratica(prev => ({ ...prev, note_esito: noteEsito }))
+                                    setSalvandoNoteEsito(false)
+                                }}
+                                disabled={salvandoNoteEsito}
+                                className="font-body text-xs text-nebbia/50 border border-white/10 hover:border-white/25 hover:text-nebbia px-4 py-2 mt-3 transition-colors"
                             >
-                                <Plus size={11} /> {t('documenti.aggiungi_documento')}
-                            </Link>
+                                {salvandoNoteEsito
+                                    ? <span className="animate-spin w-4 h-4 border-2 border-petrolio border-t-transparent rounded-full" />
+                                    : t('note_esito.salva')
+                                }
+                            </button>
                         </div>
-                        <p className="font-body text-xs text-nebbia/30 mb-3">
-                            {t('documenti.disclaimer')}
-                        </p>
-                        {loadingDocs ? (
-                            <div className="flex justify-center py-6">
-                                <span className="animate-spin w-5 h-5 border-2 border-oro border-t-transparent rounded-full" />
+                    )}
+
+                    {/* ═══════════ ZONA PERICOLOSA ═══════════ */}
+                    <div className="pt-5 border-t border-red-500/20">
+                        <div className="flex items-start justify-between flex-wrap gap-3 bg-red-900/5 border border-red-500/20 p-5">
+                            <div>
+                                <p className="font-body text-sm font-medium text-red-400 mb-1">{t('zona_pericolosa.titolo')}</p>
+                                <p className="font-body text-xs text-nebbia/40 leading-relaxed max-w-xl">
+                                    {t('zona_pericolosa.descrizione')}
+                                </p>
                             </div>
-                        ) : documenti.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-8 px-1 text-nebbia/30 text-center">
-                                <FileText size={20} className="mb-2 text-nebbia/20" />
-                                <span className="font-body text-xs">{t('documenti.vuoto_titolo')}</span>
-                                <span className="font-body text-xs text-nebbia/25 mt-1">{t('documenti.vuoto_sottotitolo')}</span>
-                            </div>
-                        ) : (
-                            <div className={`space-y-2 ${documenti.length > 5 ? 'max-h-80 overflow-y-auto -mr-1 pr-1' : ''}`}>
-                                {documenti.map(doc => (
-                                    <div key={`${doc.fonte}-${doc.id}`} className="flex items-start justify-between gap-3 p-3 bg-petrolio border border-white/5">
-                                        <div className="flex items-start gap-3 min-w-0 flex-1">
-                                            <FileText size={14} className="text-nebbia/30 shrink-0 mt-0.5" />
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <p className="font-body text-sm text-nebbia truncate">{doc.nome_file}</p>
-                                                    {doc.fonte === 'archivio' && (
-                                                        <span className="font-body text-[10px] px-1.5 py-0.5 bg-salvia/10 border border-salvia/25 text-salvia uppercase tracking-wider">
-                                                            {t('documenti.badge_archivio')}
-                                                        </span>
+                            <button
+                                onClick={() => setMostraEliminaModal(true)}
+                                className="flex items-center gap-2 px-4 py-2 border border-red-500/40 text-red-400 font-body text-sm hover:bg-red-500/10 transition-colors shrink-0"
+                            >
+                                <Trash2 size={13} /> {t('zona_pericolosa.bottone')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {tab === 'scadenze' && (
+                <BoxUdienzeETermini
+                    praticaId={id}
+                    clienteId={pratica.cliente_id}
+                    praticaTitolo={pratica.titolo}
+                    onUdienzaSaved={async () => {
+                        const { data: p } = await supabase
+                            .from('pratiche')
+                            .select('prossima_udienza')
+                            .eq('id', id)
+                            .single()
+                        if (p) setPratica(prev => ({ ...prev, prossima_udienza: p.prossima_udienza }))
+                    }}
+                />
+            )}
+
+            {tab === 'documenti' && (
+                <div className="bg-slate border border-white/5 p-5">
+                    <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                        <p className="section-label">{t('documenti.titolo', { count: documenti.length })}</p>
+                        <Link
+                            to="/archivio"
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-oro/10 border border-oro/30 text-oro font-body text-xs hover:bg-oro/20 transition-colors"
+                        >
+                            <Plus size={11} /> {t('documenti.aggiungi_documento')}
+                        </Link>
+                    </div>
+                    <p className="font-body text-xs text-nebbia/30 mb-3">
+                        {t('documenti.disclaimer')}
+                    </p>
+                    {loadingDocs ? (
+                        <div className="flex justify-center py-6">
+                            <span className="animate-spin w-5 h-5 border-2 border-oro border-t-transparent rounded-full" />
+                        </div>
+                    ) : documenti.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-8 px-1 text-nebbia/30 text-center">
+                            <FileText size={20} className="mb-2 text-nebbia/20" />
+                            <span className="font-body text-xs">{t('documenti.vuoto_titolo')}</span>
+                            <span className="font-body text-xs text-nebbia/25 mt-1">{t('documenti.vuoto_sottotitolo')}</span>
+                        </div>
+                    ) : (
+                        <div className={"space-y-2"}>
+                            {documenti.map(doc => (
+                                <div key={`${doc.fonte}-${doc.id}`} className="flex items-start justify-between gap-3 p-3 bg-petrolio border border-white/5">
+                                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                                        <FileText size={14} className="text-nebbia/30 shrink-0 mt-0.5" />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <p className="font-body text-sm text-nebbia truncate">{doc.nome_file}</p>
+                                                {doc.fonte === 'archivio' && (
+                                                    <span className="font-body text-[10px] px-1.5 py-0.5 bg-salvia/10 border border-salvia/25 text-salvia uppercase tracking-wider">
+                                                        {t('documenti.badge_archivio')}
+                                                    </span>
                                                     )}
                                                 </div>
                                                 {doc.riepilogo && (
@@ -689,183 +711,130 @@ export default function PraticaDettaglio() {
                             </div>
                         )}
                     </div>
-                </div>
-
-                {/* DESTRA (2/5) — Ricerche: altezza fissa su mobile, allineata alla colonna sinistra su desktop */}
-                <div className="lg:col-span-2 bg-slate border border-white/5 flex flex-col h-[600px] lg:h-auto lg:min-h-0">
-
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 shrink-0">
-                        <p className="section-label">{t('ricerche.titolo', { count: ricerche.length })}</p>
-                        <div className="flex items-center gap-2">
-                            {/* prima portava alla Banca Dati, dove c'era Lex: dal 29-10-2026 Lex ha la sua pagina */}
-                            <button
-                                onClick={() => navigate('/chat')}
-                                className="font-body text-xs text-nebbia/40 hover:text-oro transition-colors flex items-center gap-1"
-                            >
-                                <Search size={11} /> {t('ricerche.cerca_banca_dati')}
-                            </button>
-                            <button
-                                onClick={() => setMostraForm(!mostraFormRicerca)}
-                                className="flex items-center gap-1.5 font-body text-xs text-oro border border-oro/30 px-3 py-1.5 hover:bg-oro/10 transition-colors"
-                            >
-                                <Plus size={11} /> {t('ricerche.aggiungi')}
-                            </button>
-                        </div>
-                    </div>
-
-                    {mostraFormRicerca && (
-                        <div className="px-4 py-3 border-b border-white/5 bg-petrolio/30 shrink-0 space-y-3">
-                            <input
-                                placeholder={t('ricerche.placeholder_titolo')}
-                                value={nuovaRicerca.titolo}
-                                onChange={e => setNuovaRicerca(p => ({ ...p, titolo: e.target.value }))}
-                                className="w-full bg-slate border border-white/10 text-nebbia font-body text-sm px-3 py-2 outline-none focus:border-oro/50 placeholder:text-nebbia/25"
-                            />
-                            <textarea
-                                rows={4}
-                                placeholder={t('ricerche.placeholder_contenuto')}
-                                value={nuovaRicerca.contenuto}
-                                onChange={e => setNuovaRicerca(p => ({ ...p, contenuto: e.target.value }))}
-                                className="w-full bg-slate border border-white/10 text-nebbia font-body text-sm px-3 py-2 outline-none focus:border-oro/50 resize-none placeholder:text-nebbia/25"
-                            />
-                            {erroreRicerca && (
-                                <p className="font-body text-xs text-red-400 flex items-center gap-1">
-                                    <AlertCircle size={10} />{erroreRicerca}
-                                </p>
-                            )}
-                            <div className="flex gap-2">
-                                <button
-                                    onClick={salvaRicercaManuale}
-                                    disabled={salvandoRicerca}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-oro/10 border border-oro/30 text-oro font-body text-xs hover:bg-oro/20 transition-colors disabled:opacity-40"
-                                >
-                                    {salvandoRicerca
-                                        ? <span className="animate-spin w-3 h-3 border-2 border-oro border-t-transparent rounded-full" />
-                                        : <><Save size={11} /> {t('common.salva')}</>
-                                    }
-                                </button>
-                                <button
-                                    onClick={() => { setMostraForm(false); setNuovaRicerca({ titolo: '', contenuto: '' }); setErroreRicerca(null) }}
-                                    className="px-3 py-1.5 border border-white/10 text-nebbia/40 font-body text-xs hover:text-nebbia transition-colors"
-                                >
-                                    {t('common.annulla')}
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="flex-1 overflow-y-auto">
-                        {loadingRicerche ? (
-                            <div className="flex justify-center py-8">
-                                <span className="animate-spin w-5 h-5 border-2 border-oro border-t-transparent rounded-full" />
-                            </div>
-                        ) : ricerche.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center h-full py-12 text-center px-4">
-                                <Sparkles size={20} className="text-nebbia/20 mb-2" />
-                                <p className="font-body text-sm text-nebbia/30">{t('ricerche.vuoto_titolo')}</p>
-                                <p className="font-body text-xs text-nebbia/20 mt-1">
-                                    {t('ricerche.vuoto_sottotitolo')}
-                                </p>
-                            </div>
-                        ) : ricerche.map(r => (
-                            <div key={r.id} className="border-b border-white/5 last:border-0 p-4 space-y-2">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        {r.tipo === 'ricerca_ai' || r.tipo === 'chat_lex'
-                                            ? <Sparkles size={11} className="text-salvia shrink-0 mt-0.5" />
-                                            : <Search size={11} className="text-oro shrink-0 mt-0.5" />
-                                        }
-                                        <p className="font-body text-xs font-medium text-nebbia/70">
-                                            {r.titolo ?? (
-                                                r.tipo === 'ricerca_ai' ? t('ricerche.tipo_ricerca_ai') :
-                                                    r.tipo === 'chat_lex' ? t('ricerche.tipo_chat_lex') : t('ricerche.tipo_ricerca_manuale')
-                                            )}
-                                        </p>
-                                    </div>
-                                    <div className="flex items-center gap-2 shrink-0">
-                                        <span className="font-body text-xs text-nebbia/25">
-                                            {r.autore ? `${r.autore.nome} ${r.autore.cognome}` : t('common.trattino')} · {new Date(r.created_at).toLocaleDateString(dateLocale)}
-                                        </span>
-                                        <button onClick={() => eliminaRicerca(r.id)} className="text-nebbia/20 hover:text-red-400 transition-colors">
-                                            <X size={12} />
-                                        </button>
-                                    </div>
-                                </div>
-                                <RicercaEspandibile contenuto={r.contenuto} id={r.id} tipo={r.tipo} onSalva={caricaRicerche} />
-                                {(r.tipo === 'ricerca_ai' || r.tipo === 'chat_lex') && r.metadati?.sentenze && (
-                                    <p className="font-body text-xs text-oro/50 ml-5">{t('ricerche.giurisprudenza_correlata')}</p>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </div>
-
-            {/* ═══════════════ Note esito (solo se chiusa) ═══════════════ */}
-            {pratica.stato === 'chiusa' && pratica.esito && (
-                <div className="bg-slate border border-white/5 p-5">
-                    <p className="section-label mb-3">{t('note_esito.titolo')}</p>
-                    <p className="font-body text-xs text-nebbia/30 leading-relaxed mb-3">
-                        {t('note_esito.descrizione')}
-                    </p>
-                    <textarea
-                        rows={4}
-                        placeholder={t('note_esito.placeholder')}
-                        value={noteEsito}
-                        onChange={e => setNoteEsito(e.target.value)}
-                        className="w-full bg-petrolio border border-white/10 text-nebbia font-body text-sm px-4 py-3 outline-none focus:border-oro/50 resize-none placeholder:text-nebbia/25"
-                    />
-                    <button
-                        onClick={async () => {
-                            setSalvandoNoteEsito(true)
-                            await supabase.from('pratiche').update({ note_esito: noteEsito }).eq('id', id)
-                            setPratica(prev => ({ ...prev, note_esito: noteEsito }))
-                            setSalvandoNoteEsito(false)
-                        }}
-                        disabled={salvandoNoteEsito}
-                        className="font-body text-xs text-nebbia/50 border border-white/10 hover:border-white/25 hover:text-nebbia px-4 py-2 mt-3 transition-colors"
-                    >
-                        {salvandoNoteEsito
-                            ? <span className="animate-spin w-4 h-4 border-2 border-petrolio border-t-transparent rounded-full" />
-                            : t('note_esito.salva')
-                        }
-                    </button>
-                </div>
             )}
 
-            {/* ═══════════════ SEZIONE 2 — Lex per la pratica (box unico) ═══════════════ */}
-            <div>
-                <ChatPratica praticaId={id} titoloPratica={pratica.titolo} onDocumentoSalvato={caricaDocumenti} />
-            </div>
+            {tab === 'ricerche' && (
+                    <div className="bg-slate border border-white/5 flex flex-col">
 
-            {/* ═══════════ ZONA PERICOLOSA ═══════════ */}
-            <div className="pt-8 mt-8 border-t border-red-500/20">
-                <div className="flex items-start justify-between flex-wrap gap-3 bg-red-900/5 border border-red-500/20 p-5">
-                    <div>
-                        <p className="font-body text-sm font-medium text-red-400 mb-1">{t('zona_pericolosa.titolo')}</p>
-                        <p className="font-body text-xs text-nebbia/40 leading-relaxed max-w-xl">
-                            {t('zona_pericolosa.descrizione')}
-                        </p>
+                        <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 shrink-0">
+                            <p className="section-label">{t('ricerche.titolo', { count: ricerche.length })}</p>
+                            <div className="flex items-center gap-2">
+                                {/* prima portava alla Banca Dati, dove c'era Lex: dal 29-10-2026 Lex ha la sua pagina */}
+                                <button
+                                    onClick={() => navigate('/chat')}
+                                    className="font-body text-xs text-nebbia/40 hover:text-oro transition-colors flex items-center gap-1"
+                                >
+                                    <Search size={11} /> {t('ricerche.cerca_banca_dati')}
+                                </button>
+                                <button
+                                    onClick={() => setMostraForm(!mostraFormRicerca)}
+                                    className="flex items-center gap-1.5 font-body text-xs text-oro border border-oro/30 px-3 py-1.5 hover:bg-oro/10 transition-colors"
+                                >
+                                    <Plus size={11} /> {t('ricerche.aggiungi')}
+                                </button>
+                            </div>
+                        </div>
+
+                        {mostraFormRicerca && (
+                            <div className="px-4 py-3 border-b border-white/5 bg-petrolio/30 shrink-0 space-y-3">
+                                <input
+                                    placeholder={t('ricerche.placeholder_titolo')}
+                                    value={nuovaRicerca.titolo}
+                                    onChange={e => setNuovaRicerca(p => ({ ...p, titolo: e.target.value }))}
+                                    className="w-full bg-slate border border-white/10 text-nebbia font-body text-sm px-3 py-2 outline-none focus:border-oro/50 placeholder:text-nebbia/25"
+                                />
+                                <textarea
+                                    rows={4}
+                                    placeholder={t('ricerche.placeholder_contenuto')}
+                                    value={nuovaRicerca.contenuto}
+                                    onChange={e => setNuovaRicerca(p => ({ ...p, contenuto: e.target.value }))}
+                                    className="w-full bg-slate border border-white/10 text-nebbia font-body text-sm px-3 py-2 outline-none focus:border-oro/50 resize-none placeholder:text-nebbia/25"
+                                />
+                                {erroreRicerca && (
+                                    <p className="font-body text-xs text-red-400 flex items-center gap-1">
+                                        <AlertCircle size={10} />{erroreRicerca}
+                                    </p>
+                                )}
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={salvaRicercaManuale}
+                                        disabled={salvandoRicerca}
+                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-oro/10 border border-oro/30 text-oro font-body text-xs hover:bg-oro/20 transition-colors disabled:opacity-40"
+                                    >
+                                        {salvandoRicerca
+                                            ? <span className="animate-spin w-3 h-3 border-2 border-oro border-t-transparent rounded-full" />
+                                            : <><Save size={11} /> {t('common.salva')}</>
+                                        }
+                                    </button>
+                                    <button
+                                        onClick={() => { setMostraForm(false); setNuovaRicerca({ titolo: '', contenuto: '' }); setErroreRicerca(null) }}
+                                        className="px-3 py-1.5 border border-white/10 text-nebbia/40 font-body text-xs hover:text-nebbia transition-colors"
+                                    >
+                                        {t('common.annulla')}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="flex-1 overflow-y-auto">
+                            {loadingRicerche ? (
+                                <div className="flex justify-center py-8">
+                                    <span className="animate-spin w-5 h-5 border-2 border-oro border-t-transparent rounded-full" />
+                                </div>
+                            ) : ricerche.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center h-full py-12 text-center px-4">
+                                    <Sparkles size={20} className="text-nebbia/20 mb-2" />
+                                    <p className="font-body text-sm text-nebbia/30">{t('ricerche.vuoto_titolo')}</p>
+                                    <p className="font-body text-xs text-nebbia/20 mt-1">
+                                        {t('ricerche.vuoto_sottotitolo')}
+                                    </p>
+                                </div>
+                            ) : ricerche.map(r => (
+                                <div key={r.id} className="border-b border-white/5 last:border-0 p-4 space-y-2">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                            {r.tipo === 'ricerca_ai' || r.tipo === 'chat_lex'
+                                                ? <Sparkles size={11} className="text-salvia shrink-0 mt-0.5" />
+                                                : <Search size={11} className="text-oro shrink-0 mt-0.5" />
+                                            }
+                                            <p className="font-body text-xs font-medium text-nebbia/70">
+                                                {r.titolo ?? (
+                                                    r.tipo === 'ricerca_ai' ? t('ricerche.tipo_ricerca_ai') :
+                                                        r.tipo === 'chat_lex' ? t('ricerche.tipo_chat_lex') : t('ricerche.tipo_ricerca_manuale')
+                                                )}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <span className="font-body text-xs text-nebbia/25">
+                                                {r.autore ? `${r.autore.nome} ${r.autore.cognome}` : t('common.trattino')} · {new Date(r.created_at).toLocaleDateString(dateLocale)}
+                                            </span>
+                                            <button onClick={() => eliminaRicerca(r.id)} className="text-nebbia/20 hover:text-red-400 transition-colors">
+                                                <X size={12} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <RicercaEspandibile contenuto={r.contenuto} id={r.id} tipo={r.tipo} onSalva={caricaRicerche} />
+                                    {(r.tipo === 'ricerca_ai' || r.tipo === 'chat_lex') && r.metadati?.sentenze && (
+                                        <p className="font-body text-xs text-oro/50 ml-5">{t('ricerche.giurisprudenza_correlata')}</p>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
                     </div>
-                    <button
-                        onClick={() => setMostraEliminaModal(true)}
-                        className="flex items-center gap-2 px-4 py-2 border border-red-500/40 text-red-400 font-body text-sm hover:bg-red-500/10 transition-colors shrink-0"
-                    >
-                        <Trash2 size={13} /> {t('zona_pericolosa.bottone')}
-                    </button>
-                </div>
-            </div>
+            )}
 
-            {/* Modale Note interne */}
-            {mostraNoteModal && (
-                <NoteInterneModal
+            {tab === 'lex' && (
+                <ChatPratica praticaId={id} titoloPratica={pratica.titolo} onDocumentoSalvato={caricaDocumenti} />
+            )}
+
+            {tab === 'note_interne' && (
+                <NoteInterne
                     note={note}
                     setNote={setNote}
                     onSalva={salvaNote}
                     salvando={salvandoNote}
                     salvate={noteSalvate}
                     ultimaModifica={ultimaModifica}
-                    onClose={() => setMostraNoteModal(false)}
                 />
             )}
 

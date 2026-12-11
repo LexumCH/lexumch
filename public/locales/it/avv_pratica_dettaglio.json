@@ -45,6 +45,14 @@
     "chiudi_pratica": "Chiudi pratica",
     "riapri_pratica": "Riapri pratica"
   },
+  "tabs": {
+    "panoramica": "Panoramica",
+    "scadenze": "Scadenze e udienze",
+    "documenti": "Documenti",
+    "ricerche": "Ricerche",
+    "lex": "Lex",
+    "note_interne": "Note interne"
+  },
   "dettagli": {
     "titolo": "Dettagli",
     "cliente": "Cliente",

@@ -45,6 +45,14 @@
     "chiudi_pratica": "Dossier abschliessen",
     "riapri_pratica": "Dossier wieder öffnen"
   },
+  "tabs": {
+    "panoramica": "Übersicht",
+    "scadenze": "Fristen und Verhandlungen",
+    "documenti": "Dokumente",
+    "ricerche": "Recherchen",
+    "lex": "Lex",
+    "note_interne": "Interne Notizen"
+  },
   "dettagli": {
     "titolo": "Details",
     "cliente": "Mandant",
