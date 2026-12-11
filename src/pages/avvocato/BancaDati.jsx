@@ -30,6 +30,7 @@ import PacchettoLampo, {
 } from '@/components/PacchettoLampo'
 import { FONTI_FEDERALI_ORDER, SET_FEDERALI, parseCantonale, labelFonteFederale, labelCamera } from '@/lib/istituzioni'
 import ScegliDaArchivio from '@/components/ScegliDaArchivio'
+import { origineDaDocumenti, campiDocumentoOrigine, MAX_DOCUMENTI_PER_DOMANDA } from '@/lib/documentoOrigine'
 import {
     titolareDi, leggiSpazioArchivio, leggiCategorieArchivio, bloccoArchivio,
     salvaInArchivio, rottaArchivio, rottaAcquisti, formattaSpazio,
@@ -261,13 +262,13 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
     const [pdf, setPdf] = useState({ indice: null, lavoro: false, messaggio: '' })
     const [clientConversationId, setClientConversationId] = useState(() => crypto.randomUUID())
     const [ricercaSalvataId, setRicercaSalvataId] = useState(null)
-    // 07-10-2026: il documento che la conversazione salvata ricorda (per collegarle il documento dell'archivio
-    // se lo si salva dopo)
-    const documentoRicercaRef = useRef(null)
-    // 07-10-2026: il documento mandato a Lex con l'ultima domanda: è quello che la conversazione salvata ricorda,
+    // 07-10-2026: i documenti che la conversazione salvata ricorda (per collegarle il documento dell'archivio
+    // se lo si salva dopo). 11-12-2026: tutti i file della domanda, [{ id, nome, archivioId }]
+    const documentiRicercaRef = useRef([])
+    // 07-10-2026: i documenti mandati a Lex con l'ultima domanda: sono quelli che la conversazione salvata ricorda,
     // come nell'app. Un documento allegato senza farci domande non conta; uno tolto dalla chat dopo la risposta
-    // resta.
-    const [documentoUsato, setDocumentoUsato] = useState(null)   // { id, nome, archivioId }
+    // resta. 11-12-2026: fino a 5, nell'ordine in cui sono stati allegati.
+    const [documentiUsati, setDocumentiUsati] = useState([])   // [{ id, nome, archivioId }]
     const abortControllerRef = useRef(null)
 
     // ── Pacchetto Lampo (30/09/2026, come su IT): popup quando i crediti finiscono,
@@ -312,21 +313,42 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
         return () => { fermo = true; clearInterval(timer) }
     }, [ritornoLampo])
 
-    // ── Documento allegato (02-10-2026, come su IT): l'analisi dura 4 ore ──
-    // Arriva dal dispositivo (e si può salvare in archivio) oppure dall'archivio
+    // ── Documenti allegati (02-10-2026, come su IT): l'analisi dura 4 ore ──
+    // Arrivano dal dispositivo (e si possono salvare in archivio) oppure dall'archivio
     // (si usa il testo che l'archivio ha già letto, niente nuovo caricamento).
+    // 11-12-2026: fino a 5 file per domanda, anche trascinati (come su IT). Il 09-12 un utente aveva un preliminare e
+    // una proposta di proroga e Lex poteva leggerne uno solo. I file si leggono uno alla volta, nell'ordine in cui
+    // arrivano, e intanto la domanda aspetta. Ogni file ha il suo nome, la sua × e il suo «Vuoi salvarlo nel tuo
+    // archivio?». Lex li riceve tutti (documento_ids; documento_id resta il primo, per il Lead di prima): con un file
+    // solo la richiesta è quella di sempre.
     const { profile } = useAuth()
     const titolareArchivio = titolareDi(profile)
-    const [documento, setDocumento] = useState(null)   // { id, nome, n_chunk, troncato, scadenza, origine, archivioId }
-    const [caricandoDoc, setCaricandoDoc] = useState(false)
-    const [erroreDoc, setErroreDoc] = useState(null)
+    const [documenti, setDocumenti] = useState([])   // [{ chiave, id, nome, n_chunk, troncato, scadenza, origine, archivioId, firma }]
+    const [inLettura, setInLettura] = useState([])   // [{ chiave, nome }]: la coda; il primo si sta leggendo
+    const codaRef = useRef([])                       // [{ chiave, nome, file } | { chiave, nome, archivio }]
+    const lettoreAttivoRef = useRef(false)
+    const [erroriDoc, setErroriDoc] = useState([])
+    const [notaAllegato, setNotaAllegato] = useState(null)
+    const [trascinando, setTrascinando] = useState(false)
     const [pickerArchivio, setPickerArchivio] = useState(false)
     const fileInputRef = useRef(null)
-    // File e testo del documento dal dispositivo: servono per salvarlo senza
-    // rileggerlo. Restano solo in memoria nella pagina.
-    const daSalvareRef = useRef(null)
-    // null | chiedi | verifica | categoria | salvando | salvato | errore
-    const [salvataggio, setSalvataggio] = useState(null)
+    // File e testo dei documenti dal dispositivo: servono per salvarli senza
+    // rileggerli (chiave → { file, testo }). Restano solo in memoria nella pagina.
+    const daSalvareRef = useRef(new Map())
+    // Salvataggio in archivio di ogni documento dal dispositivo, chiave → { fase, ... }
+    // fase: chiedi | verifica | categoria | salvando | salvato | errore
+    const [salvataggi, setSalvataggi] = useState({})
+    const statoSalvataggio = (chiave, stato) => setSalvataggi(tutti => {
+        const nuovi = { ...tutti }
+        if (stato) nuovi[chiave] = stato
+        else delete nuovi[chiave]
+        return nuovi
+    })
+
+    const caricandoDoc = inLettura.length > 0
+    const postiLiberi = () => MAX_DOCUMENTI_PER_DOMANDA - documenti.length - codaRef.current.length
+    const elencoNomi = nomi => nomi.map(n => `«${n}»`).join(', ')
+    const firmaFile = file => `${file.name}|${file.size}`
 
     // Messaggio di un errore delle funzioni del documento, nella lingua della pagina
     const messaggioDoc = codice => t(`documento.errori.${codice ?? 'errore'}`, { defaultValue: t('documento.errori.errore') })
@@ -342,58 +364,43 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
         return json
     }
 
-    async function allegaDocumento(file) {
-        if (!file) return
-        setErroreDoc(null)
-        setCaricandoDoc(true)
-        try {
-            // 1) lettura del testo (con riconoscimento ottico per le scansioni)
-            const formData = new FormData()
-            formData.append('file', file)
-            const letto = await chiamaFunzione('extract-pdf-text', { method: 'POST', body: formData })
+    // File dal dispositivo: lettura del testo, poi indicizzazione effimera
+    async function leggiDalDispositivo(file) {
+        // 1) lettura del testo (con riconoscimento ottico per le scansioni)
+        const formData = new FormData()
+        formData.append('file', file)
+        const letto = await chiamaFunzione('extract-pdf-text', { method: 'POST', body: formData })
 
-            // 2) indicizzazione effimera: il file NON viene salvato, solo il testo
-            const analisi = await chiamaFunzione('analizza-documento', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ testo: letto.testo, nome_file: file.name }),
-            })
+        // 2) indicizzazione effimera: il file NON viene salvato, solo il testo
+        const analisi = await chiamaFunzione('analizza-documento', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ testo: letto.testo, nome_file: file.name }),
+        })
 
-            daSalvareRef.current = { file, testo: letto.testo }
-            setDocumento({
+        return {
+            documento: {
                 id: analisi.documento_id,
                 nome: file.name,
                 n_chunk: analisi.n_chunk,
                 troncato: analisi.troncato,
                 scadenza: analisi.expires_at,
                 origine: 'dispositivo',
-            })
-            setSalvataggio({ fase: 'chiedi' })
-        } catch (err) {
-            setErroreDoc(err.message)
-            setDocumento(null)
-            daSalvareRef.current = null
-            setSalvataggio(null)
-        } finally {
-            setCaricandoDoc(false)
-            if (fileInputRef.current) fileInputRef.current.value = ''
+                firma: firmaFile(file),
+            },
+            daSalvare: { file, testo: letto.testo },
         }
     }
 
     // Documento già in archivio: si analizza il testo che l'archivio ha già letto
-    async function analizzaDaArchivio(doc) {
-        setPickerArchivio(false)
-        setErroreDoc(null)
-        setCaricandoDoc(true)
-        daSalvareRef.current = null
-        setSalvataggio(null)
-        try {
-            const analisi = await chiamaFunzione('analizza-documento', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ archivio_documento_id: doc.id }),
-            })
-            setDocumento({
+    async function leggiDallArchivio(doc) {
+        const analisi = await chiamaFunzione('analizza-documento', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ archivio_documento_id: doc.id }),
+        })
+        return {
+            documento: {
                 id: analisi.documento_id,
                 nome: analisi.nome_file ?? doc.titolo,
                 n_chunk: analisi.n_chunk,
@@ -401,29 +408,159 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                 scadenza: analisi.expires_at,
                 origine: 'archivio',
                 archivioId: doc.id,
-            })
-        } catch (err) {
-            setErroreDoc(err.message)
-            setDocumento(null)
-        } finally {
-            setCaricandoDoc(false)
+            },
+            daSalvare: null,
         }
     }
 
-    function rimuoviDocumento() {
-        setDocumento(null)
-        daSalvareRef.current = null
-        setSalvataggio(null)
+    // La coda: un file alla volta, nell'ordine in cui sono arrivati. Un file che non si legge lo dice col suo nome;
+    // gli altri proseguono.
+    async function leggiCoda() {
+        if (lettoreAttivoRef.current) return
+        lettoreAttivoRef.current = true
+        try {
+            while (codaRef.current.length > 0) {
+                const voce = codaRef.current[0]
+                try {
+                    const letto = voce.file ? await leggiDalDispositivo(voce.file) : await leggiDallArchivio(voce.archivio)
+                    setDocumenti(ds => [...ds, { ...letto.documento, chiave: voce.chiave }])
+                    if (letto.daSalvare) {
+                        daSalvareRef.current.set(voce.chiave, letto.daSalvare)
+                        statoSalvataggio(voce.chiave, { fase: 'chiedi' })
+                    }
+                } catch (err) {
+                    setErroriDoc(e => [...e, t('documento.errore_file', { nome: voce.nome, messaggio: err.message })])
+                } finally {
+                    codaRef.current = codaRef.current.slice(1)
+                    setInLettura(codaRef.current.map(v => ({ chiave: v.chiave, nome: v.nome })))
+                }
+            }
+        } finally {
+            lettoreAttivoRef.current = false
+        }
+    }
+
+    function accoda(voci) {
+        codaRef.current = [...codaRef.current, ...voci]
+        setInLettura(codaRef.current.map(v => ({ chiave: v.chiave, nome: v.nome })))
+        leggiCoda()
+    }
+
+    // File dal dispositivo, scelti o trascinati (anche più insieme): in coda, fino a 5 per domanda
+    function allegaFile(lista) {
+        const files = Array.from(lista ?? [])
+        if (files.length === 0) return
+        setNotaAllegato(null)
+        setErroriDoc([])
+        const ammessi = files.filter(f => /\.(pdf|txt)$/i.test(f.name))
+        if (ammessi.length === 0) {
+            setNotaAllegato(t('documento.formati'))
+            return
+        }
+        // lo stesso file (nome e dimensione) si allega una volta sola
+        const presenti = new Set([
+            ...documenti.map(d => d.firma).filter(Boolean),
+            ...codaRef.current.filter(v => v.file).map(v => firmaFile(v.file)),
+        ])
+        const nuovi = []
+        const doppi = []
+        for (const f of ammessi) {
+            if (presenti.has(firmaFile(f))) doppi.push(f.name)
+            else { presenti.add(firmaFile(f)); nuovi.push(f) }
+        }
+        const presi = nuovi.slice(0, Math.max(0, postiLiberi()))
+        const note = []
+        if (ammessi.length < files.length) note.push(t('documento.formati_parziale'))
+        if (doppi.length > 0) {
+            note.push(doppi.length === 1
+                ? t('documento.gia_allegato', { nome: doppi[0] })
+                : t('documento.gia_allegati', { nomi: elencoNomi(doppi) }))
+        }
+        if (nuovi.length > presi.length) {
+            note.push(presi.length === 0
+                ? t('documento.massimo', { count: MAX_DOCUMENTI_PER_DOMANDA })
+                : t('documento.oltre_massimo', { count: MAX_DOCUMENTI_PER_DOMANDA, nomi: elencoNomi(presi.map(f => f.name)) }))
+        }
+        setNotaAllegato(note.length > 0 ? note.join(' ') : null)
+        if (presi.length > 0) accoda(presi.map(f => ({ chiave: crypto.randomUUID(), nome: f.name, file: f })))
+    }
+
+    // Documento dall'archivio: uno alla volta, in coda come gli altri
+    function allegaDaArchivio(doc) {
+        setPickerArchivio(false)
+        setNotaAllegato(null)
+        setErroriDoc([])
+        const nome = doc.titolo || '—'
+        if (documenti.some(d => d.archivioId === doc.id) || codaRef.current.some(v => v.archivio?.id === doc.id)) {
+            setNotaAllegato(t('documento.gia_allegato', { nome }))
+            return
+        }
+        if (postiLiberi() <= 0) {
+            setNotaAllegato(t('documento.massimo', { count: MAX_DOCUMENTI_PER_DOMANDA }))
+            return
+        }
+        accoda([{ chiave: crypto.randomUUID(), nome, archivio: doc }])
+    }
+
+    function rimuoviDocumento(chiave) {
+        setDocumenti(ds => ds.filter(d => d.chiave !== chiave))
+        daSalvareRef.current.delete(chiave)
+        statoSalvataggio(chiave, null)
+        setNotaAllegato(null)
+    }
+
+    // ── File trascinati sul riquadro della domanda (11-12-2026, come su IT dal 30-10-2026) ──
+    // Entrano come «dal tuo dispositivo», anche più insieme. Senza, il browser apriva il file al posto della pagina
+    // oppure (Safari) scriveva nella domanda il suo percorso.
+    const conFile = e => Array.from(e.dataTransfer?.types ?? []).includes('Files')
+
+    function sopraConFile(e) {
+        if (!conFile(e)) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+        if (!trascinando) setTrascinando(true)
+    }
+
+    function fuoriConFile(e) {
+        // dragleave scatta anche passando da un elemento interno all'altro: conta solo l'uscita dal riquadro
+        if (e.currentTarget.contains(e.relatedTarget)) return
+        setTrascinando(false)
+    }
+
+    function lasciaFile(e) {
+        if (!conFile(e)) return
+        e.preventDefault()
+        setTrascinando(false)
+        const files = Array.from(e.dataTransfer.files ?? [])
+        if (files.length === 0 || cercando) return
+        allegaFile(files)
+    }
+
+    // 07-10-2026: la conversazione era già salvata con questo documento: ora punta al documento dell'archivio.
+    // 11-12-2026: con due o più file si riscrive l'elenco dei file (il database ricontrolla ogni documento).
+    async function collegaRicercaSalvata(idEffimero, archivioId) {
+        const ricordati = documentiRicercaRef.current
+        if (!ricercaSalvataId || !idEffimero || !ricordati.some(u => u.id === idEffimero)) return
+        const aggiornati = ricordati.map(u => (u.id === idEffimero ? { ...u, archivioId } : u))
+        documentiRicercaRef.current = aggiornati
+        const campi = aggiornati.length === 1
+            ? { archivio_documento_id: archivioId }
+            : campiDocumentoOrigine(origineDaDocumenti(aggiornati))
+        const { error } = await supabase
+            .from('ricerche')
+            .update(campi)
+            .eq('id', ricercaSalvataId)
+        if (error) console.warn('collegamento ricerca-documento non salvato:', error.message)
     }
 
     // «Salva»: prima lo spazio (stessa regola del server), poi la scelta della categoria
-    async function chiediCategoria() {
-        const daSalvare = daSalvareRef.current
+    async function chiediCategoria(chiave) {
+        const daSalvare = daSalvareRef.current.get(chiave)
         if (!daSalvare) {
-            setSalvataggio({ fase: 'errore', messaggio: t('documento.file_non_disponibile') })
+            statoSalvataggio(chiave, { fase: 'errore', messaggio: t('documento.file_non_disponibile') })
             return
         }
-        setSalvataggio({ fase: 'verifica' })
+        statoSalvataggio(chiave, { fase: 'verifica' })
         try {
             const [spazio, categorie] = await Promise.all([
                 leggiSpazioArchivio(titolareArchivio),
@@ -431,7 +568,7 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
             ])
             const blocco = bloccoArchivio(spazio, daSalvare.file.size)
             if (blocco) {
-                setSalvataggio({
+                statoSalvataggio(chiave, {
                     fase: 'errore',
                     messaggio: t(`documento.blocco.${blocco.codice}`, {
                         liberi: formattaSpazio(blocco.liberi, lingua),
@@ -441,17 +578,18 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                 })
                 return
             }
-            setSalvataggio({ fase: 'categoria', categorie, categoriaId: '' })
+            statoSalvataggio(chiave, { fase: 'categoria', categorie, categoriaId: '' })
         } catch {
-            setSalvataggio({ fase: 'errore', messaggio: t('avv_archivio:errori.server_generico') })
+            statoSalvataggio(chiave, { fase: 'errore', messaggio: t('avv_archivio:errori.server_generico') })
         }
     }
 
-    async function confermaSalvataggio() {
-        const daSalvare = daSalvareRef.current
-        const scelta = salvataggio
+    async function confermaSalvataggio(chiave) {
+        const daSalvare = daSalvareRef.current.get(chiave)
+        const scelta = salvataggi[chiave]
+        const allegato = documenti.find(d => d.chiave === chiave)
         if (!daSalvare || scelta?.fase !== 'categoria') return
-        setSalvataggio({ ...scelta, fase: 'salvando' })
+        statoSalvataggio(chiave, { ...scelta, fase: 'salvando' })
         try {
             const doc = await salvaInArchivio({
                 file: daSalvare.file,
@@ -460,25 +598,18 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                 userId: profile.id,
                 categoriaId: scelta.categoriaId || null,
             })
-            daSalvareRef.current = null
-            setDocumento(d => (d ? { ...d, origine: 'archivio', archivioId: doc.id } : d))
-            // se è il documento delle risposte, quella che si salverà punterà all'archivio
-            setDocumentoUsato(u => (u && u.id === documento?.id ? { ...u, archivioId: doc.id } : u))
-            // 07-10-2026: la conversazione era già salvata con questo documento: ora punta al documento dell'archivio
-            if (ricercaSalvataId && documento?.id && documentoRicercaRef.current === documento.id) {
-                const { error } = await supabase
-                    .from('ricerche')
-                    .update({ archivio_documento_id: doc.id })
-                    .eq('id', ricercaSalvataId)
-                if (error) console.warn('collegamento ricerca-documento non salvato:', error.message)
-            }
-            setSalvataggio({
+            daSalvareRef.current.delete(chiave)
+            setDocumenti(ds => ds.map(d => (d.chiave === chiave ? { ...d, origine: 'archivio', archivioId: doc.id } : d)))
+            // se è uno dei documenti delle risposte, quella che si salverà punterà all'archivio
+            setDocumentiUsati(us => us.map(u => (u.id === allegato?.id ? { ...u, archivioId: doc.id } : u)))
+            await collegaRicercaSalvata(allegato?.id, doc.id)
+            statoSalvataggio(chiave, {
                 fase: 'salvato',
                 categoria: scelta.categorie.find(c => c.id === scelta.categoriaId)?.nome ?? t('documento.senza_categoria'),
             })
         } catch (err) {
             const codice = err?.codice ?? 'server_generico'
-            setSalvataggio({
+            statoSalvataggio(chiave, {
                 fase: 'errore',
                 messaggio: t(`avv_archivio:errori.${codice}`),
                 acquista: codice === 'server_sola_lettura' ? 'rinnova'
@@ -490,6 +621,8 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
     async function cerca(domandaInput, opzioni = {}) {
         const domandaCorrente = domandaInput ?? domanda
         if (!domandaCorrente.trim()) return
+        // 11-12-2026: mentre un documento si legge la domanda aspetta (il pulsante è spento)
+        if (caricandoDoc) return
         if (crediti !== null && crediti <= 0) {
             // Si propone il Pacchetto Lampo; la domanda resta nella casella per quando si riparte.
             if (domandaInput && !domanda.trim()) setDomanda(domandaCorrente)
@@ -499,18 +632,22 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
         setRitornoLampo(null)
         setUltimaUsata(false)
 
-        // Documento allegato scaduto (restano 4 ore): si toglie e la domanda resta nella casella
-        if (documento?.scadenza && new Date(documento.scadenza) <= new Date()) {
-            rimuoviDocumento()
-            setErroreDoc(t('documento.scaduto'))
+        // Documenti allegati scaduti (restano 4 ore): si tolgono, col loro nome, e la domanda resta nella casella
+        const scaduti = documenti.filter(d => d.scadenza && new Date(d.scadenza) <= new Date())
+        if (scaduti.length > 0) {
+            for (const d of scaduti) rimuoviDocumento(d.chiave)
+            setErroriDoc([scaduti.length === 1
+                ? t('documento.scaduto_nome', { nome: scaduti[0].nome })
+                : t('documento.scaduti_nomi', { nomi: elencoNomi(scaduti.map(d => d.nome)) })])
             if (domandaInput && !domanda.trim()) setDomanda(domandaCorrente)
             return
         }
 
         if (!opzioni.tipoRichiesta || opzioni.tipoRichiesta === 'query_iniziale') setDomanda('')
         setCercando(true); setErrore(null); setFaseCorrente(null); setStreamingTesto('')
-        // la domanda parte con il documento allegato: è l'ultimo documento usato
-        if (documento) setDocumentoUsato({ id: documento.id, nome: documento.nome, archivioId: documento.archivioId ?? null })
+        // la domanda parte con i documenti allegati: sono gli ultimi documenti usati
+        const inviati = documenti
+        if (inviati.length > 0) setDocumentiUsati(inviati.map(d => ({ id: d.id, nome: d.nome, archivioId: d.archivioId ?? null })))
 
         const nuovaConv = [...conversazione, { role: 'user', content: domandaCorrente }]
         setConversazione(nuovaConv)
@@ -533,7 +670,9 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                         subagent_target: opzioni.subagentTarget,
                         filtro_approfondimento: opzioni.filtroApprofondimento,
                         client_conversation_id: clientConversationId,
-                        documento_id: documento?.id ?? null,
+                        documento_id: inviati[0]?.id ?? null,
+                        // 11-12-2026: con due o più file anche tutti gli id, nell'ordine in cui sono stati allegati
+                        ...(inviati.length >= 2 ? { documento_ids: inviati.map(d => d.id) } : {}),
                         lingua_interfaccia: lingua,
                         // Lingua in cui rispondere prima che la pre-analisi la riconosca (fasi, errori).
                         // Per un approfondimento la pre-analisi non c'e': lingua e cantoni sono quelli
@@ -618,6 +757,13 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                 setErrore(t('lex.risposta_interrotta'))
             }
 
+            // 11-12-2026: due o più file a un Lead che ne legge uno solo (la versione di prima non risponde con
+            // documenti_letti): la risposta si basa sul primo, e lo si dice
+            if (inviati.length >= 2 && doneRicevuto && tipoRisposta !== 'rigettata' && tipoRisposta !== 'messaggio_standard'
+                && metaFinale?.documenti_letti === undefined) {
+                setNotaAllegato(t('documento.solo_primo', { nome: inviati[0].nome }))
+            }
+
             const convFinale = [...nuovaConv, {
                 role: 'assistant', content: testoAccumulato, meta: metaFinale, tipo_risposta: tipoRisposta,
                 interrotta: !doneRicevuto || undefined,
@@ -661,18 +807,19 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
         setClientConversationId(crypto.randomUUID())
         // 07-10-2026: la nuova conversazione non è ancora salvata (prima i pulsanti puntavano ancora alla vecchia)
         setRicercaSalvataId(null)
-        documentoRicercaRef.current = null
-        setDocumentoUsato(null)
+        documentiRicercaRef.current = []
+        setDocumentiUsati([])
         if (onAggiornaMessaggi) onAggiornaMessaggi([])
     }
 
-    // Conversazione salvata (in una pratica o in un'etichetta): si ricorda quale documento ha registrato
+    // Conversazione salvata (in una pratica o in un'etichetta): si ricorda quali documenti ha registrato
     function ricercaSalvata(id) {
         setRicercaSalvataId(id)
-        documentoRicercaRef.current = documentoUsato?.id ?? null
+        documentiRicercaRef.current = documentiUsati
     }
 
-    const documentoOrigine = documentoUsato ? { archivioId: documentoUsato.archivioId ?? null, nome: documentoUsato.nome } : null
+    // { archivioId, nome } del primo file; con due o più file anche l'elenco (vedi documentoOrigine.js)
+    const documentoOrigine = origineDaDocumenti(documentiUsati)
 
     function approfondisci(filtro_key, label, subagent_source, meta) {
         cerca(t('lex.approfondisci_prefix', { label }), {
@@ -776,7 +923,7 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                                                 {m.meta.approfondimenti_disponibili.map((a, idx) => (
                                                     <button key={idx}
                                                         onClick={() => approfondisci(a.filtro_key, a.label, a.subagent_source, m.meta)}
-                                                        disabled={cercando}
+                                                        disabled={cercando || caricandoDoc}
                                                         className="text-left bg-petrolio border border-salvia/15 hover:border-salvia/40 p-3 transition-colors disabled:opacity-40 group">
                                                         <div className="flex items-start justify-between gap-2 mb-1">
                                                             <p className="font-body text-xs font-medium text-nebbia/80 group-hover:text-salvia transition-colors leading-snug">{a.label}</p>
@@ -858,7 +1005,14 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                 </div>
             )}
 
-            <div className="px-5 py-4 space-y-3 border-t border-white/5">
+            {/* Riquadro della domanda: accetta anche i file trascinati (vedi lasciaFile) */}
+            <div
+                className={`px-5 py-4 space-y-3 border-t border-white/5 transition-colors ${trascinando ? 'bg-salvia/5 ring-1 ring-inset ring-salvia/40' : ''}`}
+                onDragEnter={sopraConFile}
+                onDragOver={sopraConFile}
+                onDragLeave={fuoriConFile}
+                onDrop={lasciaFile}
+            >
                 {conversazione.length === 0 && (
                     <p className="font-body text-xs text-nebbia/30">
                         {t('lex.suggerimento_cantone')}
@@ -874,66 +1028,42 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                     className="w-full bg-petrolio border border-white/10 text-nebbia font-body text-sm px-4 py-3 outline-none focus:border-salvia/50 resize-none placeholder:text-nebbia/25 disabled:opacity-50"
                 />
 
-                {/* ── Documento allegato: effimero; dal dispositivo si può salvare in archivio ── */}
+                {/* ── Documenti allegati: effimeri; dal dispositivo si possono salvare in archivio (fino a 5 per domanda) ── */}
                 <input
                     ref={fileInputRef}
                     type="file"
                     accept=".pdf,.txt"
+                    multiple
                     className="hidden"
-                    onChange={e => allegaDocumento(e.target.files?.[0])}
+                    onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; allegaFile(files) }}
                 />
 
-                {!documento ? (
-                    caricandoDoc ? (
-                        <p className="flex items-center gap-2 min-h-[40px] font-body text-xs text-oro/80">
-                            <span className="animate-spin w-3 h-3 border-2 border-oro border-t-transparent rounded-full" /> {t('documento.lettura')}
-                        </p>
-                    ) : (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0">
-                            <span className="flex items-center gap-1.5 font-body text-xs text-nebbia/45">
-                                <Plus size={12} /> {t('documento.allega')}
-                            </span>
-                            <button
-                                onClick={() => setPickerArchivio(true)}
-                                disabled={cercando}
-                                className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-oro/80 hover:text-oro transition-colors disabled:opacity-40"
-                            >
-                                <FolderOpen size={12} /> {t('documento.dal_archivio')}
-                            </button>
-                            <span className="font-body text-xs text-nebbia/20" aria-hidden="true">·</span>
-                            <button
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={cercando}
-                                className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-oro/80 hover:text-oro transition-colors disabled:opacity-40"
-                            >
-                                <Upload size={12} /> {t('documento.dal_dispositivo')}
-                            </button>
-                        </div>
-                    )
-                ) : (
-                    <div className="bg-petrolio/60 border border-salvia/20 px-3 py-2.5 space-y-1.5">
+                {documenti.map(doc => {
+                    const salvataggio = salvataggi[doc.chiave]
+                    return (
+                    <div key={doc.chiave} className="bg-petrolio/60 border border-salvia/20 px-3 py-2.5 space-y-1.5">
                         <div className="flex items-start justify-between gap-3">
                             <div className="flex items-start gap-2 min-w-0">
                                 <FileText size={13} className="text-salvia shrink-0 mt-0.5" />
                                 <div className="min-w-0">
-                                    <p className="font-body text-xs text-nebbia/80 truncate">{documento.nome}</p>
+                                    <p className="font-body text-xs text-nebbia/80 truncate">{doc.nome}</p>
                                     <p className="font-body text-xs text-nebbia/35 break-words">
-                                        {t('documento.passaggi', { count: documento.n_chunk ?? 0 })} · {documento.origine === 'archivio'
+                                        {t('documento.passaggi', { count: doc.n_chunk ?? 0 })} · {doc.origine === 'archivio'
                                             ? t('documento.origine_archivio')
                                             : t('documento.origine_dispositivo')}
                                     </p>
                                 </div>
                             </div>
                             <button
-                                onClick={rimuoviDocumento}
+                                onClick={() => rimuoviDocumento(doc.chiave)}
                                 disabled={salvataggio?.fase === 'salvando'}
                                 className="p-2 -m-1 text-nebbia/30 hover:text-red-400 transition-colors shrink-0 disabled:opacity-40"
-                                title={t('documento.rimuovi')}
+                                title={t('documento.rimuovi_nome', { nome: doc.nome })}
                             >
                                 <X size={13} />
                             </button>
                         </div>
-                        {documento.troncato && (
+                        {doc.troncato && (
                             <p className="font-body text-xs text-amber-400/80 flex items-start gap-1.5">
                                 <AlertCircle size={11} className="shrink-0 mt-0.5" />
                                 {t('documento.troncato')}
@@ -945,13 +1075,13 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-0 pt-1 border-t border-white/5">
                                 <span className="font-body text-xs text-nebbia/55">{t('documento.chiedi_salva')}</span>
                                 <button
-                                    onClick={chiediCategoria}
+                                    onClick={() => chiediCategoria(doc.chiave)}
                                     className="flex items-center gap-1.5 min-h-[36px] font-body text-xs text-oro hover:text-oro/80 transition-colors"
                                 >
                                     <Save size={12} /> {t('documento.salva')}
                                 </button>
                                 <button
-                                    onClick={() => setSalvataggio(null)}
+                                    onClick={() => statoSalvataggio(doc.chiave, null)}
                                     className="min-h-[36px] font-body text-xs text-nebbia/40 hover:text-nebbia/70 transition-colors"
                                 >
                                     {t('documento.no_grazie')}
@@ -965,11 +1095,11 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                         )}
                         {(salvataggio?.fase === 'categoria' || salvataggio?.fase === 'salvando') && (
                             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5">
-                                <label htmlFor="categoria-salvataggio" className="font-body text-xs text-nebbia/55">{t('documento.categoria')}</label>
+                                <label htmlFor={`categoria-salvataggio-${doc.chiave}`} className="font-body text-xs text-nebbia/55">{t('documento.categoria')}</label>
                                 <select
-                                    id="categoria-salvataggio"
+                                    id={`categoria-salvataggio-${doc.chiave}`}
                                     value={salvataggio.categoriaId}
-                                    onChange={e => setSalvataggio(st => ({ ...st, categoriaId: e.target.value }))}
+                                    onChange={e => statoSalvataggio(doc.chiave, { ...salvataggio, categoriaId: e.target.value })}
                                     disabled={salvataggio.fase === 'salvando'}
                                     className="min-h-[36px] max-w-full bg-slate border border-white/10 text-nebbia/80 font-body text-xs px-2 py-1.5 outline-none focus:border-oro/40 disabled:opacity-50"
                                 >
@@ -977,7 +1107,7 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                                     {salvataggio.categorie.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                                 </select>
                                 <button
-                                    onClick={confermaSalvataggio}
+                                    onClick={() => confermaSalvataggio(doc.chiave)}
                                     disabled={salvataggio.fase === 'salvando'}
                                     className="flex items-center gap-1.5 min-h-[36px] px-3 font-body text-xs text-oro border border-oro/30 hover:bg-oro/10 transition-colors disabled:opacity-50"
                                 >
@@ -987,7 +1117,7 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                                 </button>
                                 {salvataggio.fase === 'categoria' && (
                                     <button
-                                        onClick={() => setSalvataggio({ fase: 'chiedi' })}
+                                        onClick={() => statoSalvataggio(doc.chiave, { fase: 'chiedi' })}
                                         className="min-h-[36px] font-body text-xs text-nebbia/40 hover:text-nebbia/70 transition-colors"
                                     >
                                         {t('documento.annulla')}
@@ -1014,7 +1144,7 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                                     </Link>
                                 )}
                                 <button
-                                    onClick={() => setSalvataggio({ fase: 'chiedi' })}
+                                    onClick={() => statoSalvataggio(doc.chiave, { fase: 'chiedi' })}
                                     className="min-h-[36px] font-body text-xs text-nebbia/40 hover:text-nebbia/70 transition-colors"
                                 >
                                     {t('documento.riprova')}
@@ -1022,13 +1152,68 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                             </div>
                         )}
                     </div>
-                )}
+                    )
+                })}
 
-                {erroreDoc && (
-                    <p className="font-body text-xs text-red-400 flex items-center gap-1.5">
-                        <AlertCircle size={11} />{erroreDoc}
+                {/* Documenti in lettura, uno alla volta: intanto la domanda aspetta */}
+                {inLettura.map((v, i) => (
+                    <p key={v.chiave} className="flex items-center gap-2 min-h-[40px] min-w-0 font-body text-xs text-oro/80">
+                        {i === 0
+                            ? <span className="animate-spin w-3 h-3 border-2 border-oro border-t-transparent rounded-full shrink-0" />
+                            : <FileText size={12} className="shrink-0 text-oro/50" />}
+                        <span className="truncate">{i === 0 ? t('documento.lettura_di', { nome: v.nome }) : t('documento.in_attesa', { nome: v.nome })}</span>
+                    </p>
+                ))}
+
+                {documenti.length + inLettura.length < MAX_DOCUMENTI_PER_DOMANDA ? (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0">
+                        <span className="flex items-center gap-1.5 font-body text-xs text-nebbia/45">
+                            <Plus size={12} />
+                            {documenti.length + inLettura.length === 0 ? (
+                                <>
+                                    <span className="sm:hidden">{t('documento.allega_fino_a', { count: MAX_DOCUMENTI_PER_DOMANDA })}</span>
+                                    <span className="hidden sm:inline">{t('documento.allega_fino_a_trascinando', { count: MAX_DOCUMENTI_PER_DOMANDA })}</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span className="sm:hidden">{t('documento.allega_altro')}</span>
+                                    <span className="hidden sm:inline">{t('documento.allega_altro_trascinando')}</span>
+                                </>
+                            )}
+                        </span>
+                        <button
+                            onClick={() => setPickerArchivio(true)}
+                            disabled={cercando}
+                            className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-oro/80 hover:text-oro transition-colors disabled:opacity-40"
+                        >
+                            <FolderOpen size={12} /> {t('documento.dal_archivio')}
+                        </button>
+                        <span className="font-body text-xs text-nebbia/20" aria-hidden="true">·</span>
+                        <button
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={cercando}
+                            className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-oro/80 hover:text-oro transition-colors disabled:opacity-40"
+                        >
+                            <Upload size={12} /> {t('documento.dal_dispositivo')}
+                        </button>
+                    </div>
+                ) : (
+                    <p className="flex items-center gap-1.5 min-h-[40px] font-body text-xs text-nebbia/45">
+                        <Check size={12} /> {t('documento.massimo', { count: MAX_DOCUMENTI_PER_DOMANDA })}
                     </p>
                 )}
+
+                {notaAllegato && (
+                    <p className="font-body text-xs text-amber-400/90 flex items-start gap-1.5">
+                        <AlertCircle size={11} className="shrink-0 mt-0.5" />{notaAllegato}
+                    </p>
+                )}
+
+                {erroriDoc.map((testo, i) => (
+                    <p key={i} className="font-body text-xs text-red-400 flex items-start gap-1.5 break-words">
+                        <AlertCircle size={11} className="shrink-0 mt-0.5" />{testo}
+                    </p>
+                ))}
 
                 {errore && errore !== 'crediti_esauriti' && (
                     <p className="font-body text-xs text-red-400 flex items-center gap-1.5"><AlertCircle size={11} />{errore}</p>
@@ -1076,7 +1261,7 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                     <p className="font-body text-xs text-nebbia/40">{tLampo('ritorno_annullato')}</p>
                 )}
 
-                <button onClick={() => cerca()} disabled={cercando || !domanda.trim()}
+                <button onClick={() => cerca()} disabled={cercando || caricandoDoc || !domanda.trim()}
                     className="flex items-center justify-center gap-2 w-full py-2.5 bg-salvia/10 border border-salvia/30 text-salvia font-body text-sm hover:bg-salvia/20 transition-colors disabled:opacity-40">
                     {cercando
                         ? <><span className="animate-spin w-4 h-4 border-2 border-salvia border-t-transparent rounded-full" /> {t('lex.lavorando')}</>
@@ -1091,7 +1276,7 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
             <ScegliDaArchivio
                 aperto={pickerArchivio}
                 onChiudi={() => setPickerArchivio(false)}
-                onScegli={analizzaDaArchivio}
+                onScegli={allegaDaArchivio}
                 titolareId={titolareArchivio}
                 userId={profile?.id}
                 rottaArchivio={rottaArchivio(profile?.role)}
