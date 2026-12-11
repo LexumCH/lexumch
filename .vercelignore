@@ -1,0 +1,5 @@
+# 11-12-2026: le funzioni Python dei disegni (progettista) non si pubblicano per ora:
+# pesavano 330-365 MB l una e riempivano lo spazio gratuito delle funzioni di Vercel. Il codice resta qui.
+api/*.py
+api/_analisi
+requirements.txt

@@ -20,6 +20,11 @@ import ProgettoNormativa from '@/components/progettista/ProgettoNormativa'
 import ProgettoDocumenti from '@/components/progettista/ProgettoDocumenti'
 import ProgettoNote from '@/components/progettista/ProgettoNote'
 
+// 11-12-2026: la lettura dei disegni gira con tre funzioni Python su Vercel (api/*.py, 330-365 MB l'una) che
+// riempivano lo spazio gratuito delle funzioni. Per ora non si pubblicano (.vercelignore): il codice resta in api/.
+// Per riaccenderle: true qui, via le righe da .vercelignore e il blocco "functions" in vercel.json (vedi git log).
+const DISEGNI_ATTIVI = false
+
 const STATI_VARIANT = {
   aperto: 'salvia', in_corso: 'oro', sospeso: 'warning', chiuso: 'gray', archiviato: 'gray',
 }
@@ -106,7 +111,14 @@ export default function ProgettoDettaglio() {
       {/* Tab content */}
       {tab === 'panoramica' && <ProgettoPanoramica progetto={progetto} onSaved={refetch} />}
       {tab === 'fasi' && <ProgettoFasi progetto={progetto} onSaved={refetch} />}
-      {tab === 'disegni' && <ProgettoDisegni progettoId={id} />}
+      {tab === 'disegni' && (DISEGNI_ATTIVI
+        ? <ProgettoDisegni progettoId={id} />
+        : (
+          <div className="bg-slate border border-white/5 p-8 text-center">
+            <p className="font-display text-lg text-nebbia mb-2">Analisi dei disegni in aggiornamento</p>
+            <p className="font-body text-sm text-nebbia/50">Tornerà disponibile a breve in questa scheda. Fasi, normativa, documenti e note funzionano come sempre.</p>
+          </div>
+        ))}
       {tab === 'normativa' && <ProgettoNormativa progetto={progetto} />}
       {tab === 'documenti' && <ProgettoDocumenti progettoId={id} />}
       {tab === 'note' && <ProgettoNote progettoId={id} />}
