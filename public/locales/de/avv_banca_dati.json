@@ -39,6 +39,9 @@
     "errore_streaming": "Fehler beim Streaming",
     "risposta_al_limite": "Die Antwort hat die Längenbegrenzung erreicht: das Ende könnte unvollständig sein. Sie können «weiter» eingeben, um den fehlenden Teil zu erhalten.",
     "risposta_interrotta": "Die Antwort wurde vor dem Ende abgebrochen: Der untenstehende Text ist unvollständig. Stellen Sie die Frage erneut, um die vollständige Antwort zu erhalten.",
+    "nota_limite": "Diese Antwort hat die maximale Länge erreicht. Um fortzufahren, schreiben Sie unten «weiter»: Das kostet 1 Guthaben.",
+    "nota_limite_consiglio_documenti": "Bei mehreren langen Dokumenten empfehlen wir eine Frage nach der anderen: So prüft Lex jeden Punkt gründlicher.",
+    "nota_limite_consiglio": "Für eine noch genauere Analyse empfehlen wir eine Frage nach der anderen: So prüft Lex jeden Punkt gründlicher.",
     "title_consultazione": "Lex konsultiert die Quellen",
     "frasi_animazione": [
       "Ich analysiere die Anfrage",
@@ -195,6 +198,7 @@
     "origine_dispositivo": "nicht archiviert, wird nach 4 Stunden gelöscht",
     "rimuovi": "Dokument entfernen",
     "troncato": "Sehr langes Dokument: nur der erste Teil wurde analysiert.",
+    "consiglio_piu_documenti": "Bei mehreren langen Dokumenten liefert Lex die besten Ergebnisse mit einer präzisen Frage nach der anderen. Beginnen Sie mit dem Punkt, der Ihnen am wichtigsten ist, und vertiefen Sie die übrigen im selben Gespräch: Die Dokumente bleiben angehängt.",
     "chiedi_salva": "Möchten Sie es in Ihrem Archiv speichern?",
     "salva": "Speichern",
     "no_grazie": "Nein, danke",

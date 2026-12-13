@@ -31,6 +31,7 @@ import PacchettoLampo, {
 import { FONTI_FEDERALI_ORDER, SET_FEDERALI, parseCantonale, labelFonteFederale, labelCamera } from '@/lib/istituzioni'
 import ScegliDaArchivio from '@/components/ScegliDaArchivio'
 import { origineDaDocumenti, campiDocumentoOrigine, MAX_DOCUMENTI_PER_DOMANDA } from '@/lib/documentoOrigine'
+import { notaLimite, senzaNotaLimite, serveConsiglioAllegati } from '@/lib/notaLimite'
 import {
     titolareDi, leggiSpazioArchivio, leggiCategorieArchivio, bloccoArchivio,
     salvaInArchivio, rottaArchivio, rottaAcquisti, formattaSpazio,
@@ -736,7 +737,16 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                                 // Il Synthesizer dice se la risposta e' arrivata al tetto di
                                 // lunghezza anche dopo il completamento automatico: l'avvocato
                                 // deve saperlo, non intuirlo da un finale mozzo.
-                                if (data.stop_reason === 'max_tokens') setErrore(t('lex.risposta_al_limite'))
+                                // 13-12-2026: Lex chiude la risposta con una nota su come proseguire (per i documenti da
+                                // scaricare resta l'avviso, perché la nota finirebbe dentro il Word)
+                                if (data.stop_reason === 'max_tokens') {
+                                    if (data.meta?.documento) {
+                                        setErrore(t('lex.risposta_al_limite'))
+                                    } else {
+                                        testoAccumulato += notaLimite(t, inviati.length)
+                                        setStreamingTesto(testoAccumulato)
+                                    }
+                                }
                                 metaFinale = data.meta
                                 tipoRisposta = data.tipo_risposta
                                 if (data.crediti_rimasti !== undefined) {
@@ -793,7 +803,7 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
         try {
             const { scaricaPdfRisposta } = await import('@/lib/pdf/pdfRisposta')
             const domandaDellaRisposta = conversazione.slice(0, indice).reverse().find((m) => m.role === 'user')?.content ?? ''
-            const { senzaParti } = await scaricaPdfRisposta({ domanda: domandaDellaRisposta, risposta: conversazione[indice].content })
+            const { senzaParti } = await scaricaPdfRisposta({ domanda: domandaDellaRisposta, risposta: senzaNotaLimite(t, conversazione[indice].content) })
             const motivo = senzaParti ? senzaParti.replace(/[.!?\s]*$/, '.') + ' ' : ''
             setPdf({ indice, lavoro: false, messaggio: senzaParti !== null ? motivo + t('lex.pdf_senza_parti') : '' })
         } catch {
@@ -1154,6 +1164,14 @@ function ChatLex({ crediti, setCrediti, messaggi, onAggiornaMessaggi }) {
                     </div>
                     )
                 })}
+
+                {/* 13-12-2026: con più documenti lunghi, il consiglio di procedere una domanda alla volta */}
+                {serveConsiglioAllegati(documenti) && (
+                    <p className="font-body text-xs text-oro/75 flex items-start gap-1.5 leading-relaxed">
+                        <Sparkles size={11} className="shrink-0 mt-0.5" />
+                        {t('documento.consiglio_piu_documenti')}
+                    </p>
+                )}
 
                 {/* Documenti in lettura, uno alla volta: intanto la domanda aspetta */}
                 {inLettura.map((v, i) => (

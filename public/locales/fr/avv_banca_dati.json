@@ -39,6 +39,9 @@
     "errore_streaming": "Erreur lors du streaming",
     "risposta_al_limite": "La réponse a atteint la limite de longueur : la fin pourrait être incomplète. Vous pouvez demander « continue » pour la partie manquante.",
     "risposta_interrotta": "La réponse a été interrompue avant la fin : le texte ci-dessous est partiel. Relancez la question pour l'obtenir en entier.",
+    "nota_limite": "Cette réponse a atteint la longueur maximale. Pour continuer, écrivez « continue » ci-dessous : cela coûte 1 crédit.",
+    "nota_limite_consiglio_documenti": "Avec plusieurs documents longs, nous vous conseillons une question à la fois : Lex examine ainsi chaque point plus en profondeur.",
+    "nota_limite_consiglio": "Pour une analyse encore plus précise, nous vous conseillons une question à la fois : Lex examine ainsi chaque point plus en profondeur.",
     "title_consultazione": "Lex consulte les sources",
     "frasi_animazione": [
       "J'analyse la demande",
@@ -195,6 +198,7 @@
     "origine_dispositivo": "non archivé, supprimé après 4 heures",
     "rimuovi": "Retirer le document",
     "troncato": "Document très long : seule la première partie a été analysée.",
+    "consiglio_piu_documenti": "Avec plusieurs documents longs, Lex donne le meilleur de lui-même avec une question précise à la fois. Commencez par le point qui vous importe le plus, puis approfondissez les autres dans la même conversation : les documents restent joints.",
     "chiedi_salva": "Voulez-vous l'enregistrer dans votre archive ?",
     "salva": "Enregistrer",
     "no_grazie": "Non, merci",
