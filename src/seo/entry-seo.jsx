@@ -20,6 +20,8 @@ import Novita from '@/pages/Novita'
 import NovitaArticolo from '@/pages/NovitaArticolo'
 import Strumenti from '@/pages/strumenti/Strumenti'
 import CreaFattura from '@/pages/strumenti/CreaFattura'
+import Soluzione from '@/pages/Soluzione'
+import { SEGMENTO } from '@/lib/soluzioni'
 
 // dati: { articoli, articolo, correlati, versioni }, letti da Supabase dallo script
 export async function disegna(percorso, lingua, dati = {}) {
@@ -42,6 +44,9 @@ export async function disegna(percorso, lingua, dati = {}) {
                             <Route path="/:lang/novita/:slug" element={pagina(<NovitaArticolo preArticolo={dati.articolo} preCorrelati={dati.correlati} preVersioni={dati.versioni} />)} />
                             <Route path="/:lang/strumenti" element={pagina(<Strumenti />)} />
                             <Route path="/:lang/strumenti/:strumento" element={pagina(<CreaFattura />)} />
+                            {Object.values(SEGMENTO).map(seg => (
+                                <Route key={seg} path={`/:lang/${seg}/:pagina`} element={pagina(<Soluzione />)} />
+                            ))}
                         </Routes>
                     </StaticRouter>
                 </AuthProvider>

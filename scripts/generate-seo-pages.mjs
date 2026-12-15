@@ -34,6 +34,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { ARGOMENTI } from '../src/lib/argomenti.js'
 import { SLUG_FATTURA, percorsoFattura } from '../src/lib/strumenti/percorsi.js'
+import { SOLUZIONI, percorsoSoluzione } from '../src/lib/soluzioni.js'
 
 const DIST = resolve(process.cwd(), 'dist')
 const LOCALES = resolve(process.cwd(), 'public/locales')
@@ -307,6 +308,39 @@ for (const lingua of LINGUE) {
     count += 2
     sitemap.push({ loc: altHub[lingua], lastmod: oggi, freq: 'monthly', prio: '0.7', alternate: altHub })
     sitemap.push({ loc: altFattura[lingua], lastmod: oggi, freq: 'monthly', prio: '0.8', alternate: altFattura })
+  }
+}
+
+// ─── Pagine per chi cerca di comprare (src/lib/soluzioni.js, 15-12-2026) ─────
+// Solo quelle che hanno i testi in tutte e tre le lingue.
+for (const x of SOLUZIONI) {
+  if (!LINGUE.every(l => jsonDi(l, 'soluzioni')[x.id]?.titolo)) continue
+  const alt = Object.fromEntries(LINGUE.map(l => [l, `${SITE}${percorsoSoluzione(x, l)}`]))
+  for (const lingua of LINGUE) {
+    const d = jsonDi(lingua, 'soluzioni')[x.id]
+    const jsonLd = [{
+      '@type': 'SoftwareApplication',
+      name: 'Lexum',
+      description: d.meta_description,
+      url: alt[lingua],
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web, Android',
+      inLanguage: `${lingua}-CH`,
+      ...(d.prezzo?.valore ? { offers: { '@type': 'Offer', price: d.prezzo.valore, priceCurrency: 'CHF' } } : {}),
+      provider: { '@type': 'Organization', name: 'Lexum', url: `${SITE}/` },
+    }]
+    if (d.domande?.length) jsonLd.push({
+      '@type': 'FAQPage',
+      mainEntity: d.domande.map(({ d: q, r }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r } })),
+    })
+    scriviTestata(`${percorsoSoluzione(x, lingua).slice(1)}/index.html`, {
+      lingua, url: alt[lingua], alternate: alt,
+      title: d.meta_title, description: d.meta_description,
+      corpo: await testoDi(percorsoSoluzione(x, lingua), lingua),
+      jsonLd,
+    })
+    count++
+    sitemap.push({ loc: alt[lingua], lastmod: oggi, freq: 'monthly', prio: '0.8', alternate: alt })
   }
 }
 

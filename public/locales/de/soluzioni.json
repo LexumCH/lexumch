@@ -1,0 +1,70 @@
+{
+  "comune": {
+    "prova": "3 Tage gratis testen",
+    "prova_nota": "Keine Kreditkarte nötig. Die Datenbank bleibt auch nach der Testphase kostenlos.",
+    "domande": "Häufige Fragen",
+    "da_leggere": "Weiterlesen",
+    "cta_titolo": "Testen Sie es",
+    "cta_evidenza": "im Kanzleialltag",
+    "cta_testo": "Drei Tage mit Datenbank, Lex, Dossiers und Rechnungen. Danach entscheiden Sie."
+  },
+  "software-avvocati": {
+    "meta_title": "Kanzleisoftware Schweiz: 3 Tage gratis testen — Lexum",
+    "meta_description": "Kanzleisoftware für Schweizer Anwältinnen und Anwälte: Datenbank, Lex KI, Dossiers, Fristen und QR-Rechnungen, auf Deutsch, Französisch und Italienisch. 3 Tage gratis testen.",
+    "etichetta": "Software für Anwälte",
+    "titolo": "Kanzleisoftware",
+    "evidenza": "für die Schweiz",
+    "risposta": "Lexum vereint die Datenbank des Schweizer Rechts, den Assistenten Lex, Dossiers, Klienten, Fristen und QR-Rechnungen an einem Ort. Nutzbar im Browser oder in der App, 3 Tage gratis testen.",
+    "punti_titolo": "Was enthalten ist",
+    "punti": [
+      {
+        "titolo": "Datenbank des Schweizer Rechts",
+        "testo": "Über 1,9 Millionen Dokumente: Entscheide von Bund und Kantonen, Bundes- und kantonales Recht, EU-Recht und Praxis. Kostenlos für registrierte Nutzer."
+      },
+      {
+        "titolo": "Lex, der juristische Assistent",
+        "testo": "Antwortet zu Schweizer Normen und Urteilen mit Quellenangabe, liest die Dokumente des Dossiers und erstellt Entwürfe zur Prüfung."
+      },
+      {
+        "titolo": "Dossiers, Klienten und Fristen",
+        "testo": "Jedes Dossier bündelt Dokumente, Recherchen, interne Notizen und Fristen. Der Kanzleikalender führt Verhandlungen, Termine und Fristen."
+      },
+      {
+        "titolo": "QR-Rechnungen und Zahlungen",
+        "testo": "Rechnungen mit Klient und Dossier verknüpft, MWST 8,1% berechnet, Nummerierung pro Jahr, PDF mit QR-Rechnung und Erinnerung bei Verzug."
+      }
+    ],
+    "domande": [
+      {
+        "d": "Wie funktioniert der Gratis-Test?",
+        "r": "Er dauert 3 Tage mit 7 Credits für Lex. Sie aktivieren ihn in Ihrem Bereich mit den beruflichen Nachweisen und den Rechnungsdaten. Keine Kreditkarte und am Ende keine Belastung."
+      },
+      {
+        "d": "Passt es auch für Einzelanwälte?",
+        "r": "Ja: Der Silver-Plan gilt für einen Zugang. Dossiers, Klienten, Fristen und Rechnungen sind an einem Ort, nutzbar im Browser oder in der Android-App."
+      },
+      {
+        "d": "Lassen sich die Antworten von Lex überprüfen?",
+        "r": "Ja: Lex nennt die Schweizer Normen und Urteile, auf die es sich stützt, mit Link zum Text in der Datenbank."
+      },
+      {
+        "d": "In welchen Sprachen funktioniert es?",
+        "r": "Auf Deutsch, Französisch und Italienisch: Website, Datenbank und Lex."
+      }
+    ],
+    "collegamenti": [
+      {
+        "testo": "Alle Funktionen für Anwaltskanzleien",
+        "a": "/de/avvocati"
+      },
+      {
+        "testo": "QR-Rechnung gratis erstellen, ohne Konto",
+        "a": "/de/strumenti/qr-rechnung-erstellen"
+      },
+      {
+        "testo": "Artikel zum Schweizer Recht",
+        "a": "/de/novita"
+      }
+    ]
+  }
+}

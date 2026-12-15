@@ -1,0 +1,70 @@
+{
+  "comune": {
+    "prova": "Prova gratis per 3 giorni",
+    "prova_nota": "Niente carta di credito. La banca dati resta gratuita anche dopo la prova.",
+    "domande": "Domande frequenti",
+    "da_leggere": "Per approfondire",
+    "cta_titolo": "Provalo sul lavoro",
+    "cta_evidenza": "di ogni giorno",
+    "cta_testo": "Tre giorni con banca dati, Lex, pratiche e fatture. Poi decidi tu."
+  },
+  "software-avvocati": {
+    "meta_title": "Software per studio legale in Svizzera: prova gratuita — Lexum",
+    "meta_description": "Gestionale per avvocati svizzeri con banca dati, Lex AI, pratiche, scadenze e fatture QR, in italiano, tedesco e francese. Prova gratuita di 3 giorni.",
+    "etichetta": "Software per avvocati",
+    "titolo": "Software per studio legale",
+    "evidenza": "in Svizzera",
+    "risposta": "Lexum mette in un solo posto la banca dati del diritto svizzero, l'assistente Lex, le pratiche, i clienti, le scadenze e le fatture QR. Si usa dal browser o dall'app e si prova gratis per 3 giorni.",
+    "punti_titolo": "Cosa comprende",
+    "punti": [
+      {
+        "titolo": "Banca dati del diritto svizzero",
+        "testo": "Oltre 1,9 milioni di documenti: sentenze federali e cantonali, leggi federali e cantonali, diritto UE e prassi. Gratuita per chi si registra."
+      },
+      {
+        "titolo": "Lex, l'assistente giuridico",
+        "testo": "Risponde su norme e sentenze svizzere citando le fonti, legge i documenti della pratica e prepara bozze di atti da rivedere."
+      },
+      {
+        "titolo": "Pratiche, clienti e scadenze",
+        "testo": "Ogni pratica raccoglie documenti, ricerche, note interne e scadenze. Il calendario dello studio tiene udienze, appuntamenti e termini."
+      },
+      {
+        "titolo": "Fatture QR e incassi",
+        "testo": "Fatture collegate a cliente e pratica, IVA 8,1% calcolata, numerazione per anno, PDF con QR-fattura e promemoria per i ritardi."
+      }
+    ],
+    "domande": [
+      {
+        "d": "Come funziona la prova gratuita?",
+        "r": "Dura 3 giorni con 7 crediti per Lex. Si attiva dalla tua area con i documenti professionali e i dati di fatturazione. Niente carta di credito e, alla fine, nessun addebito."
+      },
+      {
+        "d": "Va bene anche per un avvocato che lavora da solo?",
+        "r": "Sì: il piano Silver è per un accesso. Pratiche, clienti, scadenze e fatture stanno in un solo posto, e si usa dal browser o dall'app Android."
+      },
+      {
+        "d": "Le risposte di Lex si possono verificare?",
+        "r": "Sì: Lex cita le norme e le sentenze svizzere su cui si basa, con il collegamento al testo nella banca dati."
+      },
+      {
+        "d": "In che lingue funziona?",
+        "r": "In italiano, tedesco e francese: il sito, la banca dati e Lex."
+      }
+    ],
+    "collegamenti": [
+      {
+        "testo": "Tutte le funzioni per gli studi legali",
+        "a": "/it/avvocati"
+      },
+      {
+        "testo": "Crea una QR-fattura gratis, senza account",
+        "a": "/it/strumenti/crea-qr-fattura"
+      },
+      {
+        "testo": "Gli articoli di diritto svizzero",
+        "a": "/it/novita"
+      }
+    ]
+  }
+}

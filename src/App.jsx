@@ -31,6 +31,8 @@ import TerminiServizio from '@/pages/TerminiServizio'
 import PagamentoEsito from './pages/PagamentoEsito'
 import Strumenti from './pages/strumenti/Strumenti'
 import CreaFattura from './pages/strumenti/CreaFattura'
+import Soluzione from './pages/Soluzione'
+import { SEGMENTO } from './lib/soluzioni'
 import Novita from './pages/Novita'
 import NovitaArticolo from './pages/NovitaArticolo'
 import ContaVisite from './components/ContaVisite'
@@ -215,6 +217,9 @@ export default function App() {
               <Route path="/:lang/novita/:slug" element={<Vet aspettaDati><NovitaArticolo /></Vet>} />
               <Route path="/:lang/strumenti" element={<Vet><Strumenti /></Vet>} />
               <Route path="/:lang/strumenti/:strumento" element={<Vet><CreaFattura /></Vet>} />
+              {[...new Set(Object.values(SEGMENTO))].map(seg => (
+                <Route key={seg} path={`/:lang/${seg}/:pagina`} element={<Vet><Soluzione /></Vet>} />
+              ))}
 
               {/* Retrocompat: vecchie rotte senza prefisso → redirect alla lingua giusta */}
               <Route path="/avvocati" element={<RootRedirect to="/avvocati" />} />

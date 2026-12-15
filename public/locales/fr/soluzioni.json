@@ -1,0 +1,70 @@
+{
+  "comune": {
+    "prova": "Essai gratuit de 3 jours",
+    "prova_nota": "Sans carte de crédit. La base de données reste gratuite après l'essai.",
+    "domande": "Questions fréquentes",
+    "da_leggere": "Pour aller plus loin",
+    "cta_titolo": "Essayez-le",
+    "cta_evidenza": "dans votre travail quotidien",
+    "cta_testo": "Trois jours avec la base de données, Lex, les dossiers et les factures. Ensuite, vous décidez."
+  },
+  "software-avvocati": {
+    "meta_title": "Logiciel pour études d'avocats en Suisse : essai gratuit — Lexum",
+    "meta_description": "Logiciel pour avocats suisses avec base de données, Lex IA, dossiers, échéances et QR-factures, en français, allemand et italien. Essai gratuit de 3 jours.",
+    "etichetta": "Logiciel pour avocats",
+    "titolo": "Logiciel pour études d'avocats",
+    "evidenza": "en Suisse",
+    "risposta": "Lexum réunit au même endroit la base de données du droit suisse, l'assistant Lex, les dossiers, les clients, les échéances et les QR-factures. Depuis le navigateur ou l'app, avec un essai gratuit de 3 jours.",
+    "punti_titolo": "Ce qui est inclus",
+    "punti": [
+      {
+        "titolo": "Base de données du droit suisse",
+        "testo": "Plus de 1,9 million de documents : arrêts fédéraux et cantonaux, droit fédéral et cantonal, droit de l'UE et pratique. Gratuite pour les utilisateurs inscrits."
+      },
+      {
+        "titolo": "Lex, l'assistant juridique",
+        "testo": "Répond sur les normes et les arrêts suisses en citant les sources, lit les documents du dossier et prépare des projets d'actes à relire."
+      },
+      {
+        "titolo": "Dossiers, clients et échéances",
+        "testo": "Chaque dossier réunit documents, recherches, notes internes et échéances. Le calendrier de l'étude regroupe audiences, rendez-vous et délais."
+      },
+      {
+        "titolo": "QR-factures et encaissements",
+        "testo": "Factures liées au client et au dossier, TVA 8,1 % calculée, numérotation par année, PDF avec QR-facture et rappels en cas de retard."
+      }
+    ],
+    "domande": [
+      {
+        "d": "Comment fonctionne l'essai gratuit ?",
+        "r": "Il dure 3 jours avec 7 crédits pour Lex. Vous l'activez depuis votre espace avec vos justificatifs professionnels et vos données de facturation. Sans carte de crédit et, à la fin, aucun prélèvement."
+      },
+      {
+        "d": "Est-ce adapté à un avocat indépendant ?",
+        "r": "Oui : le plan Silver vaut pour un accès. Dossiers, clients, échéances et factures sont au même endroit, depuis le navigateur ou l'app Android."
+      },
+      {
+        "d": "Peut-on vérifier les réponses de Lex ?",
+        "r": "Oui : Lex cite les normes et les arrêts suisses sur lesquels il s'appuie, avec le lien vers le texte dans la base de données."
+      },
+      {
+        "d": "Dans quelles langues fonctionne-t-il ?",
+        "r": "En français, allemand et italien : le site, la base de données et Lex."
+      }
+    ],
+    "collegamenti": [
+      {
+        "testo": "Toutes les fonctions pour les études d'avocats",
+        "a": "/fr/avvocati"
+      },
+      {
+        "testo": "Créer une QR-facture gratuitement, sans compte",
+        "a": "/fr/strumenti/creer-qr-facture"
+      },
+      {
+        "testo": "Les articles de droit suisse",
+        "a": "/fr/novita"
+      }
+    ]
+  }
+}
