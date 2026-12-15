@@ -12,6 +12,7 @@ import { supabase } from '@/lib/supabase'
 
 const CHIAVE_VISTA = 'lexum_prova_finita_vista'
 const LOCALI = { it: 'it-CH', de: 'de-CH', fr: 'fr-CH' }
+const GIORNI_AVVISO = 30
 
 function vistaPrima() {
     try { return !!window.sessionStorage.getItem(CHIAVE_VISTA) } catch { return false }
@@ -80,6 +81,10 @@ export default function AvvisoProva() {
             </div>
         )
     }
+
+    // 11-12-2026: mentre la prova dura, l'avviso compare solo negli ultimi 30 giorni (una prova allungata a mano
+    // fino a giugno lo mostrava sei mesi prima)
+    if (scadenza.getTime() - Date.now() > GIORNI_AVVISO * 86400000) return null
 
     const lingua = i18n.language?.slice(0, 2)
     const giorno = scadenza.toLocaleDateString(LOCALI[lingua] ?? 'it-CH', { day: 'numeric', month: 'long', timeZone: 'Europe/Zurich' })
