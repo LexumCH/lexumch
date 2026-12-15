@@ -12,6 +12,10 @@ export const ARGOMENTI = [
     { id: 'imprese-e-societa', slug: { it: 'imprese-e-societa', de: 'unternehmen-und-gesellschaften', fr: 'entreprises-et-societes' } },
     { id: 'fisco-e-imposte', slug: { it: 'fisco-e-imposte', de: 'steuern', fr: 'fiscalite-et-impots' } },
     { id: 'professioni-e-studio', slug: { it: 'professioni-e-studio', de: 'berufe-und-kanzlei', fr: 'professions-et-etude' } },
+    // 15-12-2026: tre argomenti nuovi per gli articoli che non stavano in nessuno (reati, strada, cittadinanza e dati)
+    { id: 'penale', slug: { it: 'diritto-penale', de: 'strafrecht', fr: 'droit-penal' } },
+    { id: 'circolazione-stradale', slug: { it: 'circolazione-stradale', de: 'strassenverkehr', fr: 'circulation-routiere' } },
+    { id: 'diritti-e-istituzioni', slug: { it: 'diritti-e-istituzioni', de: 'rechte-und-behoerden', fr: 'droits-et-institutions' } },
 ]
 
 // Lo slug può essere di un'altra lingua (dopo il cambio lingua dal menu)

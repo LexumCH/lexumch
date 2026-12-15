@@ -57,6 +57,21 @@
       "nome": "Berufe und Kanzlei",
       "titolo": "Berufe in der Schweiz: Treuhänder, Anwälte und Pflichten",
       "descrizione": "Bewilligungen und Pflichten von Treuhändern, Anwälten und anderen Fachleuten in der Schweiz, mit den zitierten Normen."
+    },
+    "penale": {
+      "nome": "Strafrecht",
+      "titolo": "Strafrecht in der Schweiz: Delikte, Strafantrag und Opferrechte",
+      "descrizione": "Diebstahl, Angriffe, Sexualdelikte, Notwehr: Was das Schweizerische Strafgesetzbuch bestraft und wie man Strafantrag stellt, mit den zitierten Normen und Urteilen."
+    },
+    "circolazione-stradale": {
+      "nome": "Strassenverkehr",
+      "titolo": "Strassenverkehr in der Schweiz: Bussen, Führerausweis und Unfälle",
+      "descrizione": "Tempo, Alkohol, Handy am Steuer, Unfälle: Ordnungsbussen, Strafbefehl und Ausweisentzug in der Schweiz, auch für Grenzgänger."
+    },
+    "diritti-e-istituzioni": {
+      "nome": "Rechte und Behörden",
+      "titolo": "Rechte und Behörden in der Schweiz: Einbürgerung, Bewilligungen und Datenschutz",
+      "descrizione": "Einbürgerung, Bewilligungen, Datenschutz, Regeln von Gemeinden und Kantonen: die Rechte der Menschen in der Schweiz, mit den zitierten Normen."
     }
   },
   "argomenti_tutti": "Alle"

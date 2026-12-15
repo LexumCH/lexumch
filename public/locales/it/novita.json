@@ -57,6 +57,21 @@
       "nome": "Professioni e studio",
       "titolo": "Professioni in Svizzera: fiduciari, avvocati e obblighi",
       "descrizione": "Autorizzazioni e obblighi di fiduciari, avvocati e altri professionisti in Svizzera, con le norme citate."
+    },
+    "penale": {
+      "nome": "Diritto penale",
+      "titolo": "Diritto penale in Svizzera: reati, querela e diritti delle vittime",
+      "descrizione": "Furto, aggressioni, reati sessuali, legittima difesa: cosa punisce il Codice penale svizzero e come si sporge querela, con le norme e le sentenze citate."
+    },
+    "circolazione-stradale": {
+      "nome": "Circolazione stradale",
+      "titolo": "Circolazione stradale in Svizzera: multe, patente e incidenti",
+      "descrizione": "Velocità, alcol, telefono al volante, incidenti: multe, decreto d'accusa e revoca della patente in Svizzera, anche per i frontalieri."
+    },
+    "diritti-e-istituzioni": {
+      "nome": "Diritti e istituzioni",
+      "titolo": "Diritti e istituzioni in Svizzera: cittadinanza, permessi e dati personali",
+      "descrizione": "Naturalizzazione, permessi, protezione dei dati, regole di Comuni e Cantoni: i diritti di chi vive in Svizzera, con le norme citate."
     }
   },
   "argomenti_tutti": "Tutti"
