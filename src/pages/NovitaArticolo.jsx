@@ -21,6 +21,9 @@ const SITO = 'https://www.lexum.ch'
 const OG_LOCALE = { it: 'it_CH', de: 'de_CH', fr: 'fr_CH' }
 const NOMI_LINGUA = { it: 'Italiano', de: 'Deutsch', fr: 'Français' }
 
+// «https://www.lexum.ch/it/novita/…» → «/it/novita/…»: una pagina del sito, non un sito esterno
+const percorsoInterno = (href) => /^https:\/\/(?:www\.)?lexum\.ch(\/[^\s]*)?$/.exec(href ?? '')?.[1] ?? null
+
 // Il markdown prende i caratteri del sito, non quelli di default del browser.
 const TESTO = {
     h1: ({ children }) => <h2 className="font-display text-3xl font-light text-nebbia mt-10 mb-4">{children}</h2>,
@@ -31,9 +34,12 @@ const TESTO = {
     ol: ({ children }) => <ol className="list-decimal pl-5 space-y-2 mb-5 font-body text-base text-nebbia/70">{children}</ol>,
     li: ({ children }) => <li className="leading-relaxed">{children}</li>,
     strong: ({ children }) => <strong className="text-nebbia font-medium">{children}</strong>,
-    a: ({ href, children }) => (
-        <a href={href} target="_blank" rel="noreferrer noopener" className="text-oro hover:underline">{children}</a>
-    ),
+    // I collegamenti a lexum.ch restano nella stessa scheda (15-12-2026); gli altri siti si aprono a parte.
+    a: ({ href, children }) => {
+        const interna = percorsoInterno(href)
+        if (interna) return <Link to={interna} className="text-oro hover:underline">{children}</Link>
+        return <a href={href} target="_blank" rel="noreferrer noopener" className="text-oro hover:underline">{children}</a>
+    },
     blockquote: ({ children }) => (
         <blockquote className="border-l-2 border-oro/40 pl-4 my-6 font-body text-base text-nebbia/50 italic">{children}</blockquote>
     ),
