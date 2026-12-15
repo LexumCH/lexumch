@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext'
 import logo from '@/assets/logo.png'
 import { supabase } from '@/lib/supabase'
 import {
-  LayoutDashboard, Users, Briefcase, CreditCard, Headphones, User,
+  LayoutDashboard, Users, Briefcase, CreditCard, MessagesSquare, User,
   Calendar, Archive, Building2, LogOut, Menu, ChevronRight, Library,
   Search, Sparkles, Plus, HardDrive, AlertTriangle
 } from 'lucide-react'
@@ -26,7 +26,7 @@ const NAV = [
   { path: '/studio', key: 'studio', icon: Building2 },
   { path: '/archivio', key: 'archivio', icon: Archive },
   { path: '/fatturazione', key: 'fatturazione', icon: CreditCard },
-  { path: '/assistenza', key: 'assistenza', icon: Headphones },
+  { path: '/assistenza', key: 'assistenza', icon: MessagesSquare },
   { path: '/profilo', key: 'profilo', icon: User },
 ]
 

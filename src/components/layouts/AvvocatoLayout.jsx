@@ -6,7 +6,7 @@ import logo from '@/assets/logo.png'
 import { supabase } from '@/lib/supabase'
 import {
   LayoutDashboard, Users, FolderOpen, BookOpen,
-  CreditCard, Headphones, User, Calendar, Archive,
+  CreditCard, MessagesSquare, User, Calendar, Archive,
   Building2, LogOut, Menu, ChevronRight, Library, Search, Sparkles,
   Plus, HardDrive, AlertTriangle
 } from 'lucide-react'
@@ -26,7 +26,7 @@ const NAV = [
   { path: '/ricerche', labelKey: 'nav.ricerche', icon: Search },
   { path: '/archivio', labelKey: 'nav.archivio', icon: Archive },
   { path: '/fatturazione', labelKey: 'nav.fatturazione', icon: CreditCard },
-  { path: '/assistenza', labelKey: 'nav.assistenza', icon: Headphones },
+  { path: '/assistenza', labelKey: 'nav.assistenza', icon: MessagesSquare },
   { path: '/studio', labelKey: 'nav.studio', icon: Building2 },
   { path: '/profilo', labelKey: 'nav.profilo', icon: User },
 ]

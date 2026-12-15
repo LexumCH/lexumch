@@ -22,12 +22,12 @@
     "err_titolo_obbligatorio": "Il titolo è obbligatorio"
   },
   "lista": {
-    "header_label": "Supporto",
-    "header_titolo": "Assistenza",
+    "header_label": "Clienti e supporto",
+    "header_titolo": "Messaggi",
     "nuovo_ticket_lexum": "Nuovo ticket a Lexum",
     "nuovo_ticket_cliente": "Nuovo ticket a cliente",
     "tab_clienti": "Clienti",
-    "tab_lexum": "Supporto Lexum",
+    "tab_lexum": "Supporto",
     "cerca_placeholder": "Cerca oggetto, mittente...",
     "filtro_tutti_stati": "Tutti gli stati",
     "reset": "Reset",

@@ -22,12 +22,12 @@
     "err_titolo_obbligatorio": "Le titre est obligatoire"
   },
   "lista": {
-    "header_label": "Assistance",
-    "header_titolo": "Assistance",
+    "header_label": "Clients et assistance",
+    "header_titolo": "Messages",
     "nuovo_ticket_lexum": "Nouveau ticket à Lexum",
     "nuovo_ticket_cliente": "Nouveau ticket à un client",
     "tab_clienti": "Clients",
-    "tab_lexum": "Assistance Lexum",
+    "tab_lexum": "Assistance",
     "cerca_placeholder": "Rechercher objet, expéditeur...",
     "filtro_tutti_stati": "Tous les statuts",
     "reset": "Réinitialiser",

@@ -22,12 +22,12 @@
     "err_titolo_obbligatorio": "Der Titel ist erforderlich"
   },
   "lista": {
-    "header_label": "Support",
-    "header_titolo": "Support",
+    "header_label": "Mandanten und Support",
+    "header_titolo": "Nachrichten",
     "nuovo_ticket_lexum": "Neues Ticket an Lexum",
     "nuovo_ticket_cliente": "Neues Ticket an Mandant",
     "tab_clienti": "Mandanten",
-    "tab_lexum": "Lexum-Support",
+    "tab_lexum": "Support",
     "cerca_placeholder": "Betreff, Absender suchen...",
     "filtro_tutti_stati": "Alle Status",
     "reset": "Zurücksetzen",
